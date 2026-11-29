@@ -179,7 +179,7 @@ header{padding:4px 8px 4px!important}
 <div class="card" id="sendBox" style="display:none">
   <div class="h2" id="sendMsg">صور محفوظة على جهازك</div>
   <button type="button" id="btnSend" class="sec">📤 إرسال الصور</button>
-  <button type="button" id="btnSentOk" class="link" hidden>✔ تم الإرسال، امسح النسخة من جهازي</button>
+  <button type="button" id="btnSentOk" class="link" hidden>✔ تم الإرسال (تبقى نسخة على جهازي)</button>
   <div class="hint" id="sendHint"></div>
 </div>
 <div class="card" id="statCard">
@@ -230,9 +230,25 @@ function normCode(raw){
 function validCode(c){return /^\d{3}-\d{4}$/.test(c)}
 // ---- IndexedDB
 let db;
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("repphotos",1);
- r.onupgradeneeded=()=>{r.result.createObjectStore("photos",{keyPath:"id",autoIncrement:true});r.result.createObjectStore("kv")};
- r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function openOld(name){return new Promise(res=>{try{const r=indexedDB.open(name);let fresh=false;r.onupgradeneeded=()=>{fresh=true;try{r.transaction.abort()}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function idbAll(d,st){return new Promise(res=>{try{if(!d||!d.objectStoreNames.contains(st))return res([]);const q=d.transaction(st).objectStore(st).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})}
+function idbPutAll(d,st,rows){return new Promise((res,rej)=>{if(!rows.length)return res();const t=d.transaction(st,"readwrite");const o=t.objectStore(st);rows.forEach(r=>o.put(r));t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function idbCount(d,st){return new Promise(res=>{const q=d.transaction(st).objectStore(st).count();q.onsuccess=()=>res(q.result);q.onerror=()=>res(-1)})}
+async function migrateOld(){
+  const done=await new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get("migrated_v1");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});
+  if(done)return;
+  const o1=await openOld("repphotos"),o2=await openOld("ownq");
+  const photos=await idbAll(o1,"photos"),q=await idbAll(o2,"q");
+  let maps=null;try{if(o1&&o1.objectStoreNames.contains("kv")){maps=await new Promise(res=>{const g=o1.transaction("kv").objectStore("kv").get("maps");g.onsuccess=()=>res(g.result);g.onerror=()=>res(null)})}}catch(e){}
+  await idbPutAll(db,"photos",photos);await idbPutAll(db,"q",q);
+  if(maps){await new Promise(res=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(maps,"maps");t.oncomplete=()=>res()})}
+  const np=await idbCount(db,"photos"),nq=await idbCount(db,"q");
+  if(np>=photos.length&&nq>=q.length){await new Promise(res=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put({at:Date.now(),photos:photos.length,queue:q.length},"migrated_v1");t.oncomplete=()=>res()})}
+  try{o1&&o1.close();o2&&o2.close()}catch(e){}
+}
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("alsourayi",1);
+ r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("photos",{keyPath:"id",autoIncrement:true});d.createObjectStore("kv");d.createObjectStore("q",{keyPath:"cid"})};
+ r.onsuccess=()=>{db=r.result;migrateOld().then(()=>res(),()=>res())};r.onerror=()=>rej(r.error)})}
 const tx=(s,m="readonly")=>db.transaction(s,m).objectStore(s);
 const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const allPhotos=()=>req(tx("photos").getAll());
@@ -241,7 +257,8 @@ let mem=[],useMem=false;
 async function getAll(){return useMem?mem.slice():allPhotos()}
 async function add(p){if(useMem){p.id=mem.length+1+Math.random();mem.push(p)}else await req(tx("photos","readwrite").add(p))}
 async function del(id){if(useMem)mem=mem.filter(x=>x.id!==id);else await req(tx("photos","readwrite").delete(id))}
-async function wipe(){if(useMem)mem=[];else await req(tx("photos","readwrite").clear())}
+async function delSentPhotos(){const all=await getAll();let n=0;for(const p of all){if(p.sentAt){await del(p.id);n++}}return n}
+async function markSent(){const all=await getAll();for(const p of all){if(!p.sentAt){p.sentAt=Date.now();if(!useMem)await req(tx("photos","readwrite").put(p))}}}
 let maps=Object.assign({},SEED);
 async function loadMaps(){try{const v=useMem?null:await req(tx("kv").get("maps"));if(v)maps=Object.assign({},SEED,v)}catch(e){}}
 async function saveMaps(){try{if(!useMem)await req(tx("kv","readwrite").put(maps,"maps"))}catch(e){}}
@@ -360,7 +377,7 @@ function init(){
   $("fCam").onchange=e=>{addFiles(e.target.files);e.target.value=""};$("fPick").onchange=e=>{addFiles(e.target.files);e.target.value=""};
   $("btnSave").onclick=save;$("btnClear").onclick=clearPending;
   $("btnExport").onclick=doExport;$("btnShare").onclick=doShare;
-  $("btnWipe").onclick=async function(){if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="تأكيد المسح؟ (ما تقدر ترجعها)";return}await wipe();this.dataset.s="";this.textContent="مسح كل الصور من الجهاز بعد التصدير";render()};
+  $("btnWipe").onclick=()=>window.storageUI&&window.storageUI();
   $("btnAddMap").onclick=()=>toast("الربط بيتحفظ تلقائي لما تحفظ صور بكود جديد");
   renderMaps();render();
 }
@@ -498,7 +515,7 @@ async function renderGallery(){
   $("gStat").textContent=visC.length+" صورة";
   $("galN").textContent="("+visC.length+")";
   $("btnUp").hidden=true;
-  const ob=$("ownerBar");if(ob){ob.hidden=!OWNER;$("trashN").textContent=HIDL.length}
+  const ob=$("ownerBar");if(ob){ob.hidden=!(OWNER&&SES.t);$("trashN").textContent=HIDL.length}
 }
 function goBack(){if(history.state&&history.state.g){history.back()}else{gCat="";gCatS="";gQ="";$("gq").value="";renderGallery()}}
 window.addEventListener("popstate",e=>{if(e.state&&e.state.c){gCat=e.state.c;gCatS=e.state.s;gQ="";$("gq").value="";renderGallery();return}gCat="";gCatS="";gQ="";$("gq").value="";renderGallery()});
@@ -620,7 +637,7 @@ const h=document.createElement("div");h.id="ovHint";h.textContent="اضغط مر
 window.__ovZoom={get:()=>({sc,tx,ty}),reset};
 })();
 </script>
-<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.0</div></body>
+<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.1</div></body>
 </html>
 <script>
 document.getElementById("btnRef").onclick=async()=>{const st=document.getElementById("refStat");st.textContent="جاري التحديث...";
@@ -674,7 +691,7 @@ $$("btnSend").onclick=async()=>{const b=$$("btnSend");b.disabled=true;
   try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:"صور الأصناف"});$$("btnSentOk").hidden=false;$$("sendHint").textContent="بعد ما تتأكد إن الصور وصلت، اضغط الزر الأخضر لمسحها من جهازك.";return}}catch(e){if(e&&e.name==="AbortError")return}
   const z=await buildZip();if(z){download(z.blob,z.name);$$("sendHint").textContent="تم تنزيل ملف الصور في التنزيلات. ابعته من هناك، وبعدها امسح النسخة.";$$("btnSentOk").hidden=false}
  }finally{b.disabled=false}};
-$$("btnSentOk").onclick=async()=>{await wipe();await render();$$("btnSentOk").hidden=true;$$("sendHint").textContent="تم مسح الصور من الجهاز."};
+$$("btnSentOk").onclick=async()=>{await markSent();await render();$$("btnSentOk").hidden=true;$$("sendHint").textContent="تم تعليم الصور كمرسلة. النسخة باقية على جهازك ولم تُمسح."};
 })();
 setTab(true);{const b=$("boot");if(b)b.style.display="none"}
 (function(){let last=Date.now();
@@ -692,54 +709,11 @@ window.addEventListener("online",()=>{if(!healthy())resume()});
 if(document.hidden===false)sessionStorage.removeItem("rl");
 })();
 
-// ===== owner mode =====
-const OW={fails:0,until:0,tok:null,taps:0,t0:0};
+// ===== owner mode (backend sessions only) =====
+const OW={taps:0,t0:0};
 const b64d=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-async function ownUnlock(code){
-  if(Date.now()<OW.until)throw new Error("انتظر قليلا");
-  const o=await (await fetch("owner.json?"+Date.now())).json();
-  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveBits"]);
-  const k=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64d(o.s),iterations:o.i},km,512));
-  const hk=n=>crypto.subtle.importKey("raw",k.slice(n,n+32),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
-  const nonce=b64d(o.n),ct=b64d(o.c),mk=await hk(32);
-  const cat=new Uint8Array(nonce.length+ct.length);cat.set(nonce);cat.set(ct,nonce.length);
-  if(!(await crypto.subtle.verify("HMAC",mk,b64d(o.t),cat))){OW.fails++;if(OW.fails>=3){OW.until=Date.now()+60000;OW.fails=0}throw new Error("الكود غير صحيح")}
-  const ek=await hk(0);let ks=new Uint8Array(0),c=0;
-  while(ks.length<ct.length){const m=new Uint8Array(nonce.length+4);m.set(nonce);new DataView(m.buffer).setUint32(nonce.length,c++);const d=new Uint8Array(await crypto.subtle.sign("HMAC",ek,m));const n=new Uint8Array(ks.length+32);n.set(ks);n.set(d,ks.length);ks=n}
-  OW.fails=0;OW.tok=new TextDecoder().decode(ct.map((v,i)=>v^ks[i]));
-}
-const API="https://api.github.com/repos/alsourayi/photos/contents/hidden.json";
-async function ownSave(mut){
-  for(let a=0;a<4;a++){
-    const h={Authorization:"Bearer "+OW.tok,Accept:"application/vnd.github+json"};
-    const r=await fetch(API+"?ref=main&t="+Date.now(),{headers:h,cache:"no-store"});if(!r.ok)throw new Error("GET "+r.status);
-    const j=await r.json();let cur={items:[]};try{cur=JSON.parse(new TextDecoder().decode(b64d(j.content.replace(/\n/g,""))))}catch(e){}
-    cur.items=mut(cur.items||[]);
-    const body=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(cur))));
-    const p=await fetch(API,{method:"PUT",headers:h,body:JSON.stringify({message:"owner: update hidden",content:body,sha:j.sha,branch:"main"})});
-    if(p.ok){HIDL=cur.items;HID=new Set(HIDL.map(x=>x.i));return}
-    if(p.status!==409&&p.status!==422)throw new Error("PUT "+p.status)}
-  throw new Error("تعذر الحفظ");
-}
 function modal(html){let m=$("ownM");if(!m){m=document.createElement("div");m.id="ownM";document.body.appendChild(m)}m.innerHTML="<div>"+html+"</div>";m.style.display="flex";return m}
 function mclose(){const m=$("ownM");if(m)m.style.display="none"}
-function ownAsk(){
-  const m=modal('<b>وضع المالك</b><input id="ownC" type="password" autocomplete="off" placeholder="الكود"><div id="ownE" style="color:#b3261e"></div><button type="button" id="ownGo">دخول</button> <button type="button" class="sec" id="ownX">إلغاء</button>');
-  $("ownX").onclick=mclose;
-  $("ownGo").onclick=async()=>{$("ownE").textContent="...";try{await ownUnlock($("ownC").value.trim().toUpperCase());mclose();ownOn()}catch(e){$("ownE").textContent=e.message}}
-}
-function ownOn(){OWNER=true;$("ovDel").hidden=false;renderGallery()}
-function ownOff(){OWNER=false;OW.tok=null;$("ovDel").hidden=true;renderGallery()}
-document.querySelector("header h1").addEventListener("click",()=>{const n=Date.now();if(n-OW.t0>2500)OW.taps=0;OW.t0=n;if(++OW.taps>=5){OW.taps=0;OWNER?null:ownAsk()}});
-$("btnOwnerOff").onclick=ownOff;
-$("ovDel").onclick=()=>{const it=curIt;if(!it||!it.id||!OW.tok)return;
-  const m=modal('<b>حذف الصورة '+it.label+'؟</b><p>ستختفي من المعرض للجميع. (تبقى في الدرايف)</p><div id="ownE" style="color:#b3261e"></div><button type="button" id="dY" style="background:#b3261e;color:#fff">نعم احذف</button> <button type="button" class="sec" id="dN">إلغاء</button>');
-  $("dN").onclick=mclose;
-  $("dY").onclick=async()=>{$("dY").disabled=true;$("ownE").textContent="جاري الحذف...";try{await ownSave(l=>l.some(x=>x.i===it.id)?l:l.concat([{i:it.id,n:it.name||it.label,c:it.cat||"",s:it.sec||""}]));mclose();$("ov").style.display="none";renderGallery()}catch(e){$("ownE").textContent="فشل: "+e.message}}};
-$("btnTrash").onclick=()=>{
-  const m=modal('<b>المحذوفات</b><div id="trL"></div><button type="button" class="sec" id="trX">إغلاق</button>');$("trX").onclick=mclose;
-  const L=$("trL");if(!HIDL.length)L.textContent="لا توجد صور محذوفة.";
-  HIDL.forEach(x=>{const r=document.createElement("div");r.className="trow";const im=document.createElement("img");im.src=T[x.i]||thumbUrl(x.i,100);r.appendChild(im);const sp=document.createElement("span");sp.textContent=(x.n||x.i)+" "+(x.c||"");r.appendChild(sp);const b=document.createElement("button");b.type="button";b.textContent="استرجاع";b.onclick=async()=>{b.disabled=true;try{await ownSave(l=>l.filter(y=>y.i!==x.i));r.remove();renderGallery()}catch(e){b.textContent="فشل"}};r.appendChild(b);L.appendChild(r)})};
 $("btnBack").onclick=goBack;
     // ===== v12: backend owner mode, central upload, trash, log, queue =====
 const EP="https://script.google.com/macros/s/AKfycbyky8xP89lA7BFCb-MYi0CZpI0oiDwU199llH8EZMN6F9_yn4uig1Hal835v2CHAdxZ1Q/exec";
@@ -750,6 +724,7 @@ async function bpost(a,d,ms){const c=new AbortController();const tm=setTimeout((
     if(j&&j.err==="auth"&&a!=="login"&&a!=="init"){ownOff();throw new Error("انتهت الجلسة، ادخل كلمة السر مرة أخرى")}
     return j}finally{clearTimeout(tm)}}
 const toLat=s=>String(s||"").replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0);
+document.querySelector("header").addEventListener("click",e=>{if(!e.target.closest("h1,#logo"))return;const n=Date.now();if(n-OW.t0>2500)OW.taps=0;OW.t0=n;if(++OW.taps>=5){OW.taps=0;if(!SES.t)window.ownAsk()}});
 // ---------- manifest overlay (owner-added / trashed / edited), cached for offline ----------
 window.loadMF=async function(){
   let m=null;
@@ -785,13 +760,12 @@ window.ownAsk=async function(){
       if(init){const r=await bpost("init",{pw});if(!r.ok){$("ownE").textContent=r.err==="short"?"كلمة السر قصيرة":"تعذر الحفظ";$("ownGo").disabled=false;return}}
       const r=await bpost("login",{pw});
       if(!r.ok){$("ownE").textContent=r.err==="locked"?"محاولات كثيرة. انتظر 5 دقائق":"كلمة السر غير صحيحة";$("ownGo").disabled=false;return}
-      SES.t=r.t;SES.last=Date.now();SES.idleMs=(r.idle||30)*60000;mclose();ownOn();procQ()
+      SES.t=r.t;SES.last=Date.now();SES.idleMs=(r.idle||30)*60000;const pg=await bpost("ping");if(!pg||!pg.ok){SES.t=null;$("ownE").textContent="تعذر إنشاء الجلسة";$("ownGo").disabled=false;return}mclose();ownOn();procQ()
     }catch(e){$("ownE").textContent="تعذر الاتصال: "+e.message;$("ownGo").disabled=false}
   }
 };
-const _ownOn=window.ownOn;
-window.ownOn=function(){OWNER=true;$("ovDel").hidden=false;const e=$("ovEdit");if(e)e.hidden=false;renderGallery();qBadge()};
-window.ownOff=function(){const t=SES.t;SES.t=null;OWNER=false;OW.tok=null;$("ovDel").hidden=true;const e=$("ovEdit");if(e)e.hidden=true;
+window.ownOn=function(){if(!SES.t){OWNER=false;return}OWNER=true;$("ovDel").hidden=false;const e=$("ovEdit");if(e)e.hidden=false;renderGallery();qBadge()};
+window.ownOff=function(){const t=SES.t;SES.t=null;OWNER=false;$("ovDel").hidden=true;const e=$("ovEdit");if(e)e.hidden=true;
   if(t){try{fetch(EP,{method:"POST",body:JSON.stringify({a:"logout",t:t}),keepalive:true})}catch(x){}}renderGallery()};
 ["click","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(SES.t)SES.last=Date.now()},{passive:true}));
 setInterval(()=>{if(SES.t&&Date.now()-SES.last>SES.idleMs){ownOff();try{mclose()}catch(e){}alert("تم قفل وضع المالك بسبب الخمول")}},20000);
@@ -822,7 +796,7 @@ eb.onclick=()=>{const it=curIt;if(!it||!it.id||!SES.t)return;
   fillC("ed",it.cat);$("edS").onchange=()=>fillC("ed");$("edX").onclick=mclose;
   $("edY").onclick=async()=>{$("edY").disabled=true;try{const j=await bpost("edit",{id:it.id,s:$("edS").value,c:$("edC").value,note:$("edN").value});if(!j.ok)throw new Error(j.err);const o=G.items.find(x=>x.i===it.id);if(o){o.s=$("edS").value;o.c=$("edC").value}try{localStorage.removeItem("mf")}catch(e){}mclose();$("ov").style.display="none";renderGallery()}catch(e){$("ownE").textContent="فشل: "+e.message;$("edY").disabled=false}}};
 // ---------- local queue (IndexedDB) so nothing is lost offline ----------
-function qdb(){return new Promise((res,rej)=>{const r=indexedDB.open("ownq",1);r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"cid"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function qdb(){if(!db)await openDB();return db}
 async function qall(){const d=await qdb();return new Promise((res,rej)=>{const r=d.transaction("q").objectStore("q").getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function qput(o){const d=await qdb();return new Promise((res,rej)=>{const t=d.transaction("q","readwrite");t.objectStore("q").put(o);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 async function qdel(cid){const d=await qdb();return new Promise((res,rej)=>{const t=d.transaction("q","readwrite");t.objectStore("q").delete(cid);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
@@ -836,9 +810,9 @@ async function procQ(){
     for(const q of all){if(!SES.t)break;
       q.state="uploading";q.err="";await qput(q);
       try{const j=await bpost("upload",{cid:q.cid,code:q.code,s:q.s,c:q.c,note:q.note,mime:q.blob.type||"image/jpeg",b64:await b64(q.blob)});
-        if(!j.ok)throw new Error(j.err||"فشل");
+        if(!j.ok)throw new Error(j.err||"فشل");if(!j.verified)throw new Error("لم يتم التحقق من الملف على Drive");
         const it=j.item;if(!G.items.some(o=>o.i===it.i))G.items.unshift({s:it.s,c:it.c,n:it.n,i:it.i,t:it.t});
-        q.state="done";q.fid=it.i;q.blob=null;await qput(q);try{localStorage.removeItem("mf")}catch(e){}
+        q.state="done";q.fid=it.i;q.size=j.size||0;q.syncedAt=Date.now();await qput(q);try{localStorage.removeItem("mf")}catch(e){}
       }catch(e){q.state="failed";q.err=String(e.message||e);await qput(q);if(!navigator.onLine)break}
     }}catch(e){}
   QRUN=false;qBadge();renderGallery()}
@@ -890,10 +864,11 @@ async function openPanel(){
   $("pnX").onclick=mclose;
   const q=await qall().catch(()=>[]);
   $("pnQ").innerHTML=q.length?'<b>قائمة الرفع</b>'+q.sort((a,b)=>b.at-a.at).slice(0,30).map(x=>'<div class="trow" style="font-size:13px"><span>'+esc(x.code)+' : '+(QS[x.state]||x.state)+(x.err?' ('+esc(x.err)+')':'')+'</span></div>').join(""):"";
-  const ctl=document.createElement("div");ctl.innerHTML='<button type="button" id="pnR">إعادة محاولة الرفع</button> <button type="button" class="sec" id="pnBk">نسخ احتياطي الآن</button> <button type="button" class="sec" id="pnRs">استعادة من نسخة</button>';$("pnB").appendChild(ctl);
+  const ctl=document.createElement("div");ctl.innerHTML='<button type="button" id="pnR">إعادة محاولة الرفع</button> <button type="button" class="sec" id="pnBk">نسخ احتياطي الآن</button> <button type="button" class="sec" id="pnRs">استعادة من نسخة</button> <button type="button" class="sec" id="pnVf">فحص الملفات على Drive</button>';$("pnB").appendChild(ctl);
   $("pnR").onclick=async()=>{for(const x of await qall()){if(x.state==="failed"){x.state="pending";await qput(x)}}procQ();$("pnR").textContent="تمت إعادة المحاولة"};
-  $("pnBk").onclick=async()=>{$("pnBk").disabled=true;try{const j=await bpost("backup");$("pnBk").textContent=j.ok?"تم النسخ":"فشل"}catch(e){$("pnBk").textContent="فشل"}};
-  $("pnRs").onclick=async()=>{try{const j=await bpost("backups");if(!j.ok)throw 0;const L=$("pnL");L.innerHTML="<b>النسخ الاحتياطية</b>";(j.list||[]).forEach(b=>{const d=document.createElement("div");d.className="trow";d.textContent=b.name+" ";const x=document.createElement("button");x.type="button";x.textContent="استعادة";x.onclick=async()=>{if(!confirm("استعادة قائمة الصور المضافة والمحذوفات من هذه النسخة؟ (بيتاخد نسخة احتياطية من الحالي أولا)"))return;x.disabled=true;try{const r=await bpost("restoreBackup",{id:b.id});x.textContent=r.ok?"تمت الاستعادة":"فشل";try{localStorage.removeItem("mf")}catch(e){}}catch(e){x.textContent="فشل"}};d.appendChild(x);L.appendChild(d)})}catch(e){$("pnRs").textContent="فشل"}};
+  $("pnVf").onclick=async()=>{$("pnVf").disabled=true;try{const j=await bpost("verify");$("pnVf").textContent=j.ok?("تم الفحص: "+j.checked+" ملف، ناقص "+j.missing.length):"فشل الفحص"}catch(e){$("pnVf").textContent="فشل الفحص"}};
+  $("pnBk").onclick=async()=>{$("pnBk").disabled=true;try{const j=await bpost("backup");$("pnBk").textContent=j.ok&&j.verified?("تم النسخ والتحقق: "+j.added+" مضافة، "+j.trashed+" محذوفة"):"فشل النسخ"}catch(e){$("pnBk").textContent="فشل"}};
+  $("pnRs").onclick=async()=>{try{const j=await bpost("backups");if(!j.ok)throw 0;const L=$("pnL");L.innerHTML="<b>النسخ الاحتياطية</b>";(j.list||[]).forEach(b=>{const d=document.createElement("div");d.className="trow";d.textContent=b.name+" ";const x=document.createElement("button");x.type="button";x.textContent="استعادة";x.onclick=async()=>{if(!confirm("استعادة قائمة الصور المضافة والمحذوفات من هذه النسخة؟ (بيتاخد نسخة احتياطية من الحالي أولا)"))return;x.disabled=true;try{const r=await bpost("restoreBackup",{id:b.id});x.textContent=(r.ok&&r.verified)?("تمت الاستعادة والتحقق: "+r.added+" مضافة"+(r.missing&&r.missing.length?"، ملفات ناقصة: "+r.missing.length:"")):"فشل ولم يتغير شيء";try{localStorage.removeItem("mf")}catch(e){}}catch(e){x.textContent="فشل"}};d.appendChild(x);L.appendChild(d)})}catch(e){$("pnRs").textContent="فشل"}};
   try{const s=await bpost("status");
     $("pnS").innerHTML='الصور المضافة من المالك: <b>'+s.added+'</b> · المحذوفات: <b>'+s.trashed+'</b><br>الاتصال بـ Google Drive: <b>'+(s.drive==="ok"?"سليم":"مشكلة")+'</b><br>آخر نسخة احتياطية: <b>'+(s.lastBackup?new Date(s.lastBackup).toLocaleString("ar-EG"):"لا يوجد")+'</b>';
     $("pnL").innerHTML='<b>سجل العمليات</b>'+(s.log||[]).map(r=>'<div>'+esc(new Date(r[0]).toLocaleString("ar-EG"))+' · '+esc(r[1])+' · '+esc(r[2])+' · '+esc(r[5])+'</div>').join("")}
@@ -901,4 +876,27 @@ async function openPanel(){
 (function(){const bar=$("ownerBar");const a=document.createElement("button");a.type="button";a.id="btnAdd";a.textContent="➕ إضافة صور";a.onclick=openAdd;const p=document.createElement("button");p.type="button";p.id="btnPanel";p.className="sec";p.textContent="🛠 لوحة المالك";p.onclick=openPanel;bar.insertBefore(a,bar.children[1]);bar.insertBefore(p,bar.children[2])})();
 $("btnOwnerOff").onclick=ownOff;
 
+
+// ---------- v12.1: startup fix, cross-device refresh, storage management ----------
+(async function(){try{const a=await qall();for(const x of a){if(x.state==="uploading"){x.state="pending";await qput(x)}}qBadge()}catch(e){}})();
+async function refreshAll(){try{await (window.loadMF&&window.loadMF());renderGallery()}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAll()});
+window.addEventListener("online",refreshAll);
+setInterval(()=>{if(!document.hidden&&navigator.onLine)refreshAll()},300000);
+window.storageUI=async function(){
+  const ph=await getAll().catch(()=>[]);const sent=ph.filter(p=>p.sentAt),unsent=ph.filter(p=>!p.sentAt);
+  const q=await qall().catch(()=>[]);const syn=q.filter(x=>x.state==="done"&&x.blob),pend=q.filter(x=>x.state!=="done");
+  modal('<b>إدارة التخزين على الجهاز</b>'
+   +'<div class="hint">الصور المحفوظة على الجهاز: <b>'+ph.length+'</b> (مرسلة '+sent.length+'، غير مرسلة '+unsent.length+')<br>نسخ المالك المرفوعة لـ Drive على الجهاز: <b>'+syn.length+'</b> · في انتظار الرفع: <b>'+pend.length+'</b></div>'
+   +'<div id="stE" style="color:#b3261e"></div>'
+   +'<p class="hint"><b>1. مسح الذاكرة المؤقتة فقط:</b> بيمسح نسخ الواجهة والصور المصغرة المحفوظة للتصفح. لا يمس أي صورة محفوظة ولا قائمة الرفع. بتتنزل تاني من النت.</p><button type="button" id="stC">مسح الذاكرة المؤقتة فقط</button>'
+   +'<p class="hint"><b>2. مسح الصور المرسلة فقط ('+sent.length+'):</b> بيمسح من الجهاز الصور اللي اتعلمت إنها اتبعتت. غير المرسلة تفضل.</p><button type="button" class="sec" id="stS"'+(sent.length?'':' disabled')+'>مسح الصور المرسلة</button>'
+   +'<p class="hint"><b>3. مسح كل الصور المحلية:</b> بيمسح الصور المرسلة ونسخ الصور المرفوعة فعلا على Drive. <b>أي صورة لم تُرسل أو لم تُرفع بعد لا تُمسح أبدا.</b> الصور في Drive لا تتأثر.</p><button type="button" class="red" id="stA"'+((sent.length+syn.length)?'':' disabled')+'>مسح كل الصور المحلية</button>'
+   +' <button type="button" class="sec" id="stX">إغلاق</button>');
+  $("stX").onclick=mclose;
+  $("stC").onclick=async()=>{if(!confirm("مسح الذاكرة المؤقتة فقط؟ الصور المحفوظة وقائمة الرفع لن تتأثر."))return;try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}["mf","galc"].forEach(x=>{try{localStorage.removeItem(x)}catch(e){}});$("stE").style.color="#1f4e3d";$("stE").textContent="تم مسح الذاكرة المؤقتة. الصور المحفوظة لم تتأثر.";};
+  $("stS").onclick=async()=>{if(!confirm("مسح "+sent.length+" صورة مرسلة من الجهاز؟ لا يمكن التراجع. الصور غير المرسلة ("+unsent.length+") ستبقى."))return;const n=await delSentPhotos();await render();mclose();toast("تم مسح "+n+" صورة مرسلة")};
+  $("stA").onclick=async()=>{if(!confirm("تأكيد: مسح "+sent.length+" صورة مرسلة و"+syn.length+" نسخة صورة مرفوعة على Drive من هذا الجهاز؟ الصور غير المرسلة ("+unsent.length+") وغير المرفوعة ("+pend.length+") لن تُمسح."))return;const n=await delSentPhotos();let k=0;for(const x of syn){x.blob=null;await qput(x);k++}await render();mclose();toast("تم مسح "+n+" مرسلة و"+k+" مرفوعة. غير المرسلة بقيت.")};
+};
+(function(){const t=document.getElementById("verTag");if(t){const b=document.createElement("button");b.type="button";b.textContent="🧹 إدارة التخزين على الجهاز";b.style.cssText="display:block;margin:8px auto 0;background:none;border:0;color:#6b6b6b;font-size:12px;text-decoration:underline";b.onclick=()=>window.storageUI();t.appendChild(b)}})();
   </script>
