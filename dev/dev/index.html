@@ -735,7 +735,7 @@ window.setTab=function(g){$("viewRank").hidden=true;$("tabRank").classList.remov
 $("tabRank").onclick=open;
 $("rkMonth").onchange=function(){RKM=this.value;render()};
 ["ownOn","ownOff"].forEach(function(n){var f=window[n];if(typeof f!=="function")return;window[n]=function(){var r=f.apply(this,arguments);try{if(!$("viewRank").hidden)render()}catch(e){}return r}});
-var _ra=window.refreshAll;
+setInterval(function(){try{if(!$("viewRank").hidden&&$("rkNew").hidden===isOwner())render()}catch(e){}},1500);var _ra=window.refreshAll;
 // editor
 var ER=[];
 function rowsUI(){
@@ -1035,4 +1035,4 @@ window.storageUI=async function(){
   $("stA").onclick=async()=>{if(!confirm("تأكيد: مسح "+sent.length+" صورة مرسلة و"+syn.length+" نسخة صورة مرفوعة على Drive من هذا الجهاز؟ الصور غير المرسلة ("+unsent.length+") وغير المرفوعة ("+pend.length+") لن تُمسح."))return;const n=await delSentPhotos();let k=0;for(const x of syn){x.blob=null;await qput(x);k++}await render();mclose();toast("تم مسح "+n+" مرسلة و"+k+" مرفوعة. غير المرسلة بقيت.")};
 };
 (function(){const t=document.getElementById("verTag");if(t){const b=document.createElement("button");b.type="button";b.textContent="🧹 إدارة التخزين على الجهاز";b.style.cssText="display:block;margin:8px auto 0;background:none;border:0;color:#6b6b6b;font-size:12px;text-decoration:underline";b.onclick=()=>window.storageUI();t.appendChild(b)}})();
-         </script>
+  </script>
