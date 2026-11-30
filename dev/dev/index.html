@@ -170,8 +170,8 @@ header{padding:4px 8px 4px!important}
 .rk-bar{height:7px;background:#e8ecf3;border-radius:6px;margin-top:4px;direction:rtl;overflow:hidden}
 .rk-bar i{display:block;height:100%;border-radius:6px}.rk-bar i.ok{background:#1e8449}.rk-bar i.lo{background:#d68910}
 .rk-foot{font-size:11px;color:#778;padding:6px 12px 12px}
-.rk-bar2{display:flex;gap:6px;align-items:center;margin:6px 0}
-.rk-bar2 select{flex:1;margin:0}.rk-bar2 button{margin:0;padding:8px 12px;width:auto}
+.rk-bar2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 8px}
+.rk-bar2 select{flex:1 1 100%;margin:0;box-sizing:border-box}.rk-bar2 button{margin:0;padding:8px 12px;width:auto;flex:1 1 auto}
 #rkEd{position:fixed;inset:0;z-index:60;background:#0008;display:none;overflow:auto}
 #rkEd .bx{background:#fff;max-width:640px;margin:20px auto;border-radius:16px;padding:14px;direction:rtl}
 #rkEd label{display:block;font-size:12px;color:#555;margin:8px 0 2px}
@@ -1035,4 +1035,4 @@ window.storageUI=async function(){
   $("stA").onclick=async()=>{if(!confirm("تأكيد: مسح "+sent.length+" صورة مرسلة و"+syn.length+" نسخة صورة مرفوعة على Drive من هذا الجهاز؟ الصور غير المرسلة ("+unsent.length+") وغير المرفوعة ("+pend.length+") لن تُمسح."))return;const n=await delSentPhotos();let k=0;for(const x of syn){x.blob=null;await qput(x);k++}await render();mclose();toast("تم مسح "+n+" مرسلة و"+k+" مرفوعة. غير المرسلة بقيت.")};
 };
 (function(){const t=document.getElementById("verTag");if(t){const b=document.createElement("button");b.type="button";b.textContent="🧹 إدارة التخزين على الجهاز";b.style.cssText="display:block;margin:8px auto 0;background:none;border:0;color:#6b6b6b;font-size:12px;text-decoration:underline";b.onclick=()=>window.storageUI();t.appendChild(b)}})();
-  </script>
+         </script>
