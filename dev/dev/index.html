@@ -725,7 +725,7 @@ const h=document.createElement("div");h.id="ovHint";h.textContent="اضغط مر
 window.__ovZoom={get:()=>({sc,tx,ty}),reset};
 })();
 </script>
-<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.6</div><script>
+<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.5.1</div><script>
 (function(){
 var RK={months:{}},RKM=null;
 var $=function(i){return document.getElementById(i)};
@@ -883,11 +883,11 @@ pb.style.cssText="background:#fff;border:1px solid #1f4e3d;color:#1f4e3d;border-
 const sb=$$("selBtn");if(sb)sb.style.marginRight="0";bb.appendChild(pb);
 if(sb){sb.parentNode.insertBefore(pb,sb);pb.style.marginRight="auto"}
 const CSN="بلاطات موكيت",MN="أصناف الشهر";
-function cards(){const L=$$("gList");return L?[...L.querySelectorAll(".gi")].filter(c=>c._it&&c._it.id):[]}
+function cards(){const L=$$("gList");if(!L)return[];const a=[...L.querySelectorAll(".gi")];const ph=a.filter(c=>c._it&&c._it.id).map(c=>c._it);const np=a.filter(c=>!c._it&&c.classList.contains("nop")).map(c=>{const b=c.querySelector("b");return{nop:true,label:b?b.textContent.trim():"",lines:[...c.children].filter(e=>e!==b).map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean)}}).filter(o=>o.label);return ph.concat(np)}
 function sync(){let ok=false;try{ok=!bb.hidden&&gCat!==MN&&gCatS!=="__top"&&gCatS!==CSN&&cards().length>0}catch(e){}pb.hidden=!ok}
 const rg0=window.renderGallery;window.renderGallery=function(){const r=rg0.apply(this,arguments);Promise.resolve(r).then(sync,sync);return r};
 setTimeout(sync,300);
-function loadImg(it){return new Promise(async res=>{const urls=[thumbUrl(it.id,900),it.src];for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const bl=await r.blob();if(!bl.type.startsWith("image/")||bl.size<500)continue;const bm=await createImageBitmap(bl);return res(bm)}catch(e){}}res(null)})}
+function loadImg(it){return new Promise(async res=>{if(it.nop)return res(null);const urls=[thumbUrl(it.id,900),it.src];for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const bl=await r.blob();if(!bl.type.startsWith("image/")||bl.size<500)continue;const bm=await createImageBitmap(bl);return res(bm)}catch(e){}}res(null)})}
 function wrap(ctx,text,maxW){const out=[];const words=String(text).split(/\s+/);let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width>maxW&&cur){out.push(cur);cur=w}else cur=t});if(cur)out.push(cur);return out}
 const fmt=n=>Number(n).toLocaleString("en-US");
 async function build(items,title,prog){
@@ -904,10 +904,11 @@ async function build(items,title,prog){
     for(let k=0;k<PER;k++){const i=p*PER+k;if(i>=items.length)break;const it=items[i];const cx=M+(k%COLS)*(cw+G),cy=M+HD+Math.floor(k/COLS)*(ch+G);
       x.strokeStyle="#d8d4c6";x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(cx,cy,cw,ch,16):x.rect(cx,cy,cw,ch);x.stroke();
       const ih=ch*0.52,bx=cx+12,by=cy+12,bw=cw-24;x.fillStyle="#f4f1ea";x.fillRect(bx,by,bw,ih);
-      const im=imgs[i];if(im){const s=Math.min(bw/im.width,ih/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,bx+(bw-dw)/2,by+(ih-dh)/2,dw,dh)}else{x.fillStyle="#888";x.font="22px sans-serif";x.textAlign="center";x.fillText("تعذر تحميل الصورة",bx+bw/2,by+ih/2)}
+      const im=imgs[i];if(im){const s=Math.min(bw/im.width,ih/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,bx+(bw-dw)/2,by+(ih-dh)/2,dw,dh)}else{x.fillStyle="#888";x.font="22px sans-serif";x.textAlign="center";x.fillText(it.nop?"بدون صورة":"تعذر تحميل الصورة",bx+bw/2,by+ih/2)}
       let ty=by+ih+40;x.direction="ltr";x.textAlign="center";x.fillStyle="#0b4a8f";x.font="bold 34px sans-serif";x.fillText(dispL(it.label||""),cx+cw/2,ty);
       x.direction="rtl";x.textAlign="right";x.fillStyle="#222";x.font="21px sans-serif";
-      const rows=(typeof rowsFor==="function"&&rowsFor(it.name||it.label))||[];const lines=[];
+      const rows=it.nop?[]:(typeof rowsFor==="function"&&rowsFor(it.name||it.label))||[];const lines=[];if(it.nop){it.lines.forEach(t=>wrap(x,t,cw-36).forEach((l,j)=>lines.push({t:l,b:j===0})))}
+      
       rows.filter(r=>r[3]>0).forEach(r=>{const d=String(r[1]||"").replace(/\s+/g," ").trim();wrap(x,d+" : "+fmt(r[3])+" ريال (المتاح: "+r[2]+")",cw-36).forEach((l,j)=>lines.push({t:l,b:j===0}))});
       if(!lines.length)lines.push({t:"السعر غير متوفر",b:false});
       const maxL=Math.floor((cy+ch-ty-22)/28);let shown=lines.slice(0,maxL);if(lines.length>maxL&&shown.length)shown[shown.length-1]={t:shown[shown.length-1].t+" …",b:false};
@@ -929,9 +930,9 @@ function pdfOf(pgs){const te=new TextEncoder(),parts=[],offs=[];let len=0;const 
   for(let i=1;i<total;i++){add(String(offs[i]||0).padStart(10,"0")+" 00000 n \n")}
   add("trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");
   return new Blob(parts,{type:"application/pdf"})}
-window.__catPdf=async function(){const its=cards().map(c=>c._it);const t=(gCat||"نتائج البحث");const bl=await build(its,t);window.__pdfLast=bl;return bl};
+window.__catPdf=async function(){const its=cards();const t=(gCat||"نتائج البحث");const bl=await build(its,t);window.__pdfLast=bl;return bl};
 pb.onclick=async()=>{const old=pb.textContent;pb.disabled=true;try{
-  const its=cards().map(c=>c._it);if(!its.length)return;const t=(gCat||"نتائج البحث");
+  const its=cards();if(!its.length)return;const t=(gCat||"نتائج البحث");
   const bl=await build(its,t,(a,b)=>{pb.textContent="جاري التجهيز "+a+"/"+b});window.__pdfLast=bl;
   const fn=t.replace(/[\\/:*?"<>|]/g,"_")+" - "+new Date().toISOString().slice(0,10)+".pdf";const f=new File([bl],fn,{type:"application/pdf"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:t});return}catch(e){if(e&&e.name==="AbortError")return}}
