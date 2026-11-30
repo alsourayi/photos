@@ -540,40 +540,38 @@ async function makePdf(){
   // Capture a full-size copy outside the layout, so a hidden or scaled preview never matters
   const host=document.createElement("div");
   host.style.cssText="position:fixed;top:0;left:-20000px;width:794px;direction:rtl;pointer-events:none;z-index:-1";
-  const clone=$("sheet").cloneNode(true);clone.removeAttribute("id");clone.style.boxShadow="none";
+  const clone=$("sheet").cloneNode(true);clone.removeAttribute("id");clone.style.boxShadow="none";clone.style.minHeight="0";
   host.appendChild(clone);document.body.appendChild(host);
   try{
     await document.fonts.ready;
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    if(clone.offsetHeight<=1123){clone.style.minHeight="1123px";clone.style.height="1123px";const b=clone.querySelector(".s-body");if(b)b.style.justifyContent="space-between"}
     const canvas=await html2canvas(clone,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false,
       width:794,height:clone.offsetHeight,windowWidth:1100,scrollX:0,scrollY:0});
     if(!canvas.width||!canvas.height)throw new Error("تعذّر رسم الصفحة");
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
-    const pw=210,ph=297,pagePx=Math.floor(canvas.width*ph/pw),H=canvas.height;
-    // Up to 25% taller than A4: shrink the whole sheet onto one page so nothing is split
-    if(H<=pagePx*1.25){
-      const k=Math.min(1,pagePx/H),w=pw*k,h=(H*pw/canvas.width)*k;
-      pdf.addImage(canvas.toDataURL("image/jpeg",0.92),"JPEG",(pw-w)/2,0,w,h);
-      return pdf.output("blob");
-    }
-    // Longer quotes: break only between sections, table rows or terms
-    const top=clone.getBoundingClientRect().top,k=H/clone.offsetHeight;
+    const pw=210,ph=297,W=canvas.width,pagePx=Math.round(W*ph/pw),k=canvas.height/clone.offsetHeight;
+    const top=clone.getBoundingClientRect().top;
+    const ft=clone.querySelector(".s-foot"),fr=ft.getBoundingClientRect();
+    const fy0=Math.round((fr.top-top)*k),footH=canvas.height-fy0;
+    const body=fy0,avail=pagePx-footH;
+    const put=(c)=>{pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,ph)};
+    const page=(y,end)=>{const c=document.createElement("canvas");c.width=W;c.height=pagePx;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,pagePx);
+      g.drawImage(canvas,0,y,W,end-y,0,0,W,end-y);g.drawImage(canvas,0,fy0,W,footH,0,pagePx-footH,W,footH);return c};
+    if(body<=avail+2){put(page(0,body));return pdf.output("blob")}
     const cuts=[...clone.querySelectorAll(".s-body>*, .s-tbl tbody tr, .s-terms .t-row, .s-sum")]
-      .map(el=>Math.round((el.getBoundingClientRect().bottom-top)*k)+2).filter(v=>v>0&&v<H).sort((a,b)=>a-b);
+      .map(el=>Math.round((el.getBoundingClientRect().bottom-top)*k)+2).filter(v=>v>0&&v<body).sort((a,b)=>a-b);
     const keep=[...clone.querySelectorAll(".s-sign, .s-sum, .s-head, .s-meta, .s-box:not(.s-terms)")]
       .map(el=>{const r=el.getBoundingClientRect();return [Math.round((r.top-top)*k),Math.round((r.bottom-top)*k)]});
     const inside=v=>keep.some(([a,b])=>v>a+4&&v<b-4);
     let y=0,p=0;
-    while(y<H-4){
-      let end=H;
-      if(H-y>pagePx){
-        const ok=cuts.filter(v=>v>y+pagePx*0.3&&v<=y+pagePx&&!inside(v));
-        end=ok.length?ok[ok.length-1]:y+pagePx;
+    while(y<body-4){
+      let end=body;
+      if(body-y>avail){
+        const ok=cuts.filter(v=>v>y+avail*0.3&&v<=y+avail&&!inside(v));
+        end=ok.length?ok[ok.length-1]:y+avail;
       }
-      const h=end-y,c=document.createElement("canvas");
-      c.width=canvas.width;c.height=h;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,h);g.drawImage(canvas,0,-y);
-      if(p)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,h*pw/canvas.width);
-      y=end;p++;
+      if(p)pdf.addPage();put(page(y,end));y=end;p++;
     }
     return pdf.output("blob");
   }finally{host.remove()}
