@@ -214,6 +214,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <h2>بيانات العميل</h2>
       <div class="grid2">
         <label class="f">اسم العميل<input id="cName"></label>
+        <label class="f">اسم المنشأة (إن وجدت)<input id="cOrg"></label>
         <label class="f">الجوال<input id="cPhone" class="ltr" inputmode="tel"></label>
         <label class="f" style="grid-column:span 2">المدينة<input id="cCity"></label>
       </div>
@@ -251,7 +252,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <h2>الضريبة والإجمالي</h2>
       <div class="grid2">
         <label class="f">ضريبة القيمة المضافة %<input id="pVat" type="number" min="0" step="0.5" inputmode="decimal"></label>
+        <label class="f">خصم إجمالي على العرض
+          <select id="dType"><option value="">بدون خصم</option><option value="pct">نسبة % من المنتجات</option><option value="amt">مبلغ ثابت (ر.س)</option></select></label>
+        <label class="f">قيمة الخصم<input id="dVal" type="number" min="0" step="0.01" inputmode="decimal"></label>
       </div>
+      <div class="hint" id="validHint" style="margin:0"></div>
       <div class="mini-tot" id="miniTot"></div>
     </section>
 
@@ -305,7 +310,7 @@ function nextNo(iso){
   let tg=store.get("photos-quote-dev-v1");if(!tg){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";tg=A[Math.floor(Math.random()*A.length)]+A[Math.floor(Math.random()*A.length)];store.set("photos-quote-dev-v1",tg)}
   return key+"-"+String(n).padStart(3,"0")+"-"+tg;
 }
-const sample={no:"",date:"",valid:7,rep:"",client:{name:"",phone:"",city:"جدة",del:"pct"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
+const sample={no:"",date:"",valid:7,rep:"",client:{name:"",org:"",phone:"",city:"جدة",del:"pct"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
 let S=store.get(KEY)||structuredClone(sample);
 S={area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",...S};
 S.items.forEach(i=>{if(!i.unit)i.unit="قطعة"});
@@ -349,20 +354,23 @@ function tafqit(v){
 /* ---------- totals ---------- */
 function calc(){
   const r=x=>Math.round(x*100)/100;
-  const prod=S.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
+  const line=i=>(+i.qty||0)*(+i.price||0)*(1-(+i.disc||0)/100);
+  const prod=S.items.reduce((a,i)=>a+line(i),0);
+  const gross0=S.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
+  const td=S.dType==="pct"?r(prod*(+S.dVal||0)/100):S.dType==="amt"?Math.min(r(+S.dVal||0),r(prod)):0;
   const autoArea=r(S.items.filter(i=>i.unit==="م²").reduce((a,i)=>a+(+i.qty||0),0));
   const area=S.area===""||S.area==null?autoArea:+S.area||0;
   const mode=S.client.del;
   const del=mode==="pct"?prod*(+S.pDel||0)/100:mode==="sqm"?area*(+S.sqm||0):mode==="fixed"?+S.fixed||0:0;
-  const pre=r(prod)+r(del), vat=pre*(+S.pVat||0)/100;
-  return {prod:r(prod),del:r(del),pre:r(pre),vat:r(vat),total:r(r(pre)+r(vat)),area,autoArea,
+  const pre=r(r(prod)-r(td)+r(del)), vat=pre*(+S.pVat||0)/100;
+  return {prod:r(prod),gross:r(gross0),disc:r(td),del:r(del),pre:r(pre),vat:r(vat),total:r(r(pre)+r(vat)),area,autoArea,
     pieces:S.items.filter(i=>isPiece(i.unit)).reduce((a,i)=>a+(+i.qty||0),0)};
 }
 
 /* ---------- form ---------- */
-const bind=[["qNo","no"],["qDate","date"],["qValid","valid"],["qRep","rep"],["pDel","pDel"],["pVat","pVat"],["terms","terms"],
+const bind=[["qNo","no"],["qDate","date"],["qValid","valid"],["qRep","rep"],["pDel","pDel"],["pVat","pVat"],["dType","dType"],["dVal","dVal"],["terms","terms"],
   ["iArea","area"],["iSqm","sqm"],["iFixed","fixed"],["iLabel","instLabel"]];
-const cbind=[["cName","name"],["cPhone","phone"],["cCity","city"],["cDel","del"]];
+const cbind=[["cName","name"],["cOrg","org"],["cPhone","phone"],["cCity","city"],["cDel","del"]];
 function fillForm(){
   bind.forEach(([id,k])=>$(id).value=S[k]??"");
   cbind.forEach(([id,k])=>$(id).value=S.client[k]??"");
@@ -378,7 +386,7 @@ function renderItems(){
   const box=$("items");
   box.innerHTML=S.items.map((it,i)=>`
    <div class="item" data-i="${i}">
-     <div class="item-h"><span class="no">${ar(i+1)}</span><span>بند</span><span class="sum" data-sum>${money((+it.qty||0)*(+it.price||0))} ر.س</span>
+     <div class="item-h"><span class="no">${ar(i+1)}</span><span>بند</span><span class="sum" data-sum>${money((+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100))} ر.س</span>
        <button class="icon-btn" type="button" data-act="dup" title="تكرار البند" aria-label="تكرار البند">${copySvg}</button>
        <button class="icon-btn" type="button" data-act="del" title="حذف البند" aria-label="حذف البند">${trashSvg}</button></div>
      <label class="f">الصنف<input id="it${i}desc" data-k="desc" value="${esc(it.desc)}" placeholder="مثال: مكتب مدير"></label>
@@ -396,13 +404,14 @@ function renderItems(){
        <label class="f">الوحدة<select id="it${i}unit" data-k="unit">${UNITS.map(u=>`<option${u===it.unit?" selected":""}>${u}</option>`).join("")}</select></label>
        <label class="f">الكمية<input id="it${i}qty" data-k="qty" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(it.qty)}"></label>
        <label class="f">سعر الوحدة (ر.س)<input id="it${i}price" data-k="price" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(it.price)}"></label>
+        <label class="f">خصم البند %<input id="it${i}disc" data-k="disc" type="number" min="0" max="100" step="0.5" inputmode="decimal" value="${esc(it.disc??"")}"></label>
      </div>
    </div>`).join("");
 }
 $("items").addEventListener("input",e=>{
   const el=e.target,card=el.closest(".item");if(!card||!el.dataset.k)return;
   const it=S.items[+card.dataset.i];it[el.dataset.k]=el.type==="number"?(el.value===""?"":+el.value):el.value;
-  card.querySelector("[data-sum]").textContent=money((+it.qty||0)*(+it.price||0))+" ر.س";
+  card.querySelector("[data-sum]").textContent=money((+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100))+" ر.س";
   update();
 });
 $("items").addEventListener("click",e=>{
@@ -434,7 +443,7 @@ $("resetTerms").onclick=()=>{S.terms=DEFAULT_TERMS;$("terms").value=S.terms;upda
 $("bNew").onclick=()=>{
   const keep={rep:S.rep,pDel:S.pDel,pVat:S.pVat,terms:S.terms,valid:S.valid,sqm:S.sqm,instLabel:S.instLabel};
   const d=todayISO();
-  S={...keep,area:"",fixed:0,no:nextNo(d),date:d,client:{name:"",phone:"",city:"جدة",del:S.client.del},items:[blank()]};
+  S={...keep,area:"",fixed:0,no:nextNo(d),date:d,client:{name:"",org:"",phone:"",city:"جدة",del:S.client.del},items:[blank()]};
   fillForm();update();toast("عرض جديد رقم "+S.no);
 };
 
@@ -457,7 +466,7 @@ function renderSheet(){
     const sub=[it.size&&"المقاس: "+ar(it.size),it.color&&"اللون: "+it.color].filter(Boolean).join(" · ");
     const q=money(+it.qty||0)+(isPiece(it.unit)?"":` <small style="color:#6a7487">${esc(it.unit)}</small>`);
     return `<tr><td>${ar(i+1)}</td>${hasImg?`<td class="ph">${it.img?`<img src="${it.img}" alt="">`:""}</td>`:""}<td class="d"><b>${esc(it.desc)||"—"}</b>${sub?`<small>${esc(sub)}</small>`:""}</td>
-      <td class="m">${esc(it.model)}</td><td>${q}</td><td>${money(+it.price||0)}</td><td class="t">${money((+it.qty||0)*(+it.price||0))}</td></tr>`}).join("");
+      <td class="m">${esc(it.model)}</td><td>${q}</td><td>${money(+it.price||0)}${+it.disc>0?`<small style="display:block;color:#c21d38">خصم ${ar(+it.disc)}%</small>`:""}</td><td class="t">${money((+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100))}</td></tr>`}).join("");
   const nRows=S.items.filter(i=>i.desc||+i.price).length;
   $("sheet").innerHTML=`
   <div class="s-strip"><i style="background:#c21d38"></i><i style="background:#1f74b8;flex:3"></i></div>
@@ -482,6 +491,7 @@ function renderSheet(){
         <div><span>اسم العميل</span><strong>${esc(c.name)||"—"}</strong></div>
         <div><span>الجوال</span><strong style="direction:ltr;display:inline-block">${esc(c.phone)}</strong></div>
         <div><span>المدينة</span><strong>${esc(c.city)}</strong></div>
+        ${c.org?`<div><span>المنشأة</span><strong>${esc(c.org)}</strong></div>`:""}
         <div><span>${instName}</span><strong>${delTxt}</strong></div>
       </div></div>
     <div class="s-tbl-wrap"><table class="s-tbl">
@@ -491,7 +501,10 @@ function renderSheet(){
       <div><div class="s-count">عدد البنود: ${ar(nRows)}${t.pieces?` &nbsp;·&nbsp; إجمالي القطع: ${ar(t.pieces)}`:""}${t.autoArea?` &nbsp;·&nbsp; إجمالي المساحة: ${money(t.autoArea)} م²`:""}</div>
         <div class="s-words"><span>المبلغ كتابة</span><strong>${tafqit(t.total)}</strong></div></div>
       <div class="s-tot">
+        ${t.gross!==t.prod?`<div><span>إجمالي المنتجات قبل خصم البنود</span><b>${money(t.gross)} ر.س</b></div>
+        <div><span>خصم البنود</span><b>− ${money(t.gross-t.prod)} ر.س</b></div>`:""}
         <div><span>إجمالي المنتجات</span><b>${money(t.prod)} ر.س</b></div>
+        ${t.disc?`<div><span>خصم على العرض${S.dType==="pct"?" ("+ar(+S.dVal||0)+"%)":""}</span><b>− ${money(t.disc)} ر.س</b></div>`:""}
         ${instLine?`<div><span>${instLine}</span><b>${money(t.del)} ر.س</b></div>`:
           c.del==="free"?`<div><span>${instName}</span><b>مجاني</b></div>`:""}
         <div class="pre"><span>الإجمالي قبل الضريبة</span><b>${money(t.pre)} ر.س</b></div>
@@ -507,12 +520,13 @@ function renderSheet(){
   </div>
   <div class="s-foot"><span>${CO.ar} · جدة – المملكة العربية السعودية · المندوب: ${esc(S.rep)}</span><span>عرض سعر رقم <span class="ltrn">${esc(S.no)}</span></span></div>`;
   // mini totals in form
-  $("miniTot").innerHTML=`<span>إجمالي المنتجات</span><span>${money(t.prod)}</span><span>${instName}</span><span>${money(t.del)}</span>
+  $("miniTot").innerHTML=`${t.disc?`<span>الخصم على العرض</span><span>− ${money(t.disc)}</span>`:""}<span>إجمالي المنتجات</span><span>${money(t.prod)}</span><span>${instName}</span><span>${money(t.del)}</span>
     <span>الضريبة</span><span>${money(t.vat)}</span><span class="big">الإجمالي شامل الضريبة</span><span class="big">${money(t.total)} ر.س</span>`;
   $("itemCount").textContent=ar(S.items.length)+" بند";
   // show only the installation fields for the chosen method
   document.querySelectorAll("[data-mode]").forEach(el=>el.hidden=el.dataset.mode!==c.del);
   $("iArea").placeholder=t.autoArea?`تلقائي: ${money(t.autoArea)}`:"اكتب المساحة";
+  const vh=$("validHint");if(vh)vh.textContent="صالح حتى: "+gDate(addDays(parseISO(S.date),+S.valid||0));
   $("areaHint").textContent=t.autoArea
     ?`اترك المساحة فارغة لتُحسب تلقائيًا من البنود بوحدة م² (${money(t.autoArea)} م²)، أو اكتب رقمًا مختلفًا.`
     :"لحسابها تلقائيًا اختر الوحدة «م²» للسجاد في البنود، أو اكتب المساحة يدويًا.";
@@ -664,4 +678,61 @@ fillForm();renderSheet();
 document.fonts&&document.fonts.ready.then(fit);
 </script>
 
-</body></html>
+<script>
+/* ---------- مرحلة 1: نسخ محفوظة من العروض ---------- */
+(function(){
+"use strict";
+const DK="photos-quote-drafts-v1";
+const readD=()=>{try{return JSON.parse(localStorage.getItem(DK))||[]}catch(e){return[]}};
+const writeD=a=>{try{localStorage.setItem(DK,JSON.stringify(a));return true}catch(e){return false}};
+const bNew=$("bNew"),actions=bNew.parentElement;
+const bSave=document.createElement("button");bSave.className="btn";bSave.id="bDraftSave";bSave.type="button";
+bSave.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>حفظ نسخة</span>';
+const bList=document.createElement("button");bList.className="btn";bList.id="bDrafts";bList.type="button";
+bList.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h0M3.5 12h0M3.5 18h0"/></svg><span>المحفوظة</span>';
+bNew.insertAdjacentElement("afterend",bList);bNew.insertAdjacentElement("afterend",bSave);
+const ov=document.createElement("div");
+ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto";
+document.body.appendChild(ov);
+function closeOv(){ov.style.display="none"}
+ov.addEventListener("click",e=>{if(e.target===ov)closeOv()});
+function saveDraft(){
+  const ds=readD();
+  ds.unshift({id:Date.now()+"",ts:new Date().toISOString(),no:S.no,name:S.client.name||"",org:S.client.org||"",state:structuredClone(S)});
+  if(writeD(ds))toast("حُفظت نسخة من العرض "+S.no);
+  else toast("مساحة التخزين ممتلئة — احذف نسخًا قديمة أو صورًا من البنود");
+}
+function openState(st){S=structuredClone(st);fillForm();update();closeOv();toast("فُتح العرض "+S.no)}
+function copyState(st){
+  const d=todayISO();
+  S=structuredClone(st);S.no=nextNo(d);S.date=d;
+  fillForm();update();closeOv();toast("نسخة جديدة برقم "+S.no);
+}
+function renderOv(){
+  const ds=readD();
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:560px;width:100%;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.3)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <b style="font-size:16px">العروض المحفوظة (${ds.length})</b>
+      <button class="btn" type="button" data-x="1">إغلاق</button></div>
+    ${ds.length?ds.map(d=>{const t=d.ts?new Date(d.ts):null;
+      return `<div style="display:flex;align-items:center;gap:8px;padding:10px 6px;border-top:1px solid #eee;flex-wrap:wrap">
+      <div style="flex:1;min-width:160px">
+        <div><b>${esc(d.no||"")}</b> — ${esc(d.name||"بدون اسم")}${d.org?` (${esc(d.org)})`:""}</div>
+        <small style="color:#667">${t?("حُفظ "+ar(t.getDate())+"/"+ar(t.getMonth()+1)+" "+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")):""}</small>
+      </div>
+      <button class="btn" type="button" data-open="${d.id}">فتح</button>
+      <button class="btn" type="button" data-copy="${d.id}">نسخة جديدة</button>
+      <button class="btn" type="button" data-del="${d.id}" style="color:#c21d38">حذف</button>
+    </div>`}).join(""):'<p style="color:#667;padding:12px 4px">لا توجد نسخ محفوظة بعد. اضغط «حفظ نسخة» لحفظ العرض الحالي.</p>'}
+  </div>`;
+  ov.querySelector("[data-x]").onclick=closeOv;
+  ov.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const d=readD().find(x=>x.id===b.dataset.open);if(d)openState(d.state)});
+  ov.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{const d=readD().find(x=>x.id===b.dataset.copy);if(d)copyState(d.state)});
+  ov.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{writeD(readD().filter(x=>x.id!==b.dataset.del));renderOv();toast("حُذفت النسخة")});
+}
+bSave.onclick=()=>{saveDraft()};
+bList.onclick=()=>{renderOv();ov.style.display="flex"};
+})();
+</script>
+</body>
+</html>
