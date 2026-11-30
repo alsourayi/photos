@@ -222,6 +222,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
     <section class="sec">
       <h2>البنود <span id="itemCount" style="font-weight:500;color:var(--muted);font-size:12px"></span></h2>
       <div id="items" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div id="qs" style="display:flex;gap:8px"><input id="qsQ" inputmode="search" placeholder="🔍 اكتب كود الصنف (مثال: 10 177 أو 010-0177)" autocomplete="off" style="flex:1;min-width:0;border:2px solid var(--blue);border-radius:10px;padding:12px;font-size:16px;background:var(--field)"><button class="btn primary" id="qsGo" type="button" style="padding:0 18px">بحث</button></div>
       <button class="add" id="addCat" type="button">🔍 إضافة صنف من الكتالوج (صورة وسعر تلقائي)</button>
       <button class="add" id="addItem" type="button" style="color:var(--muted)">+ إضافة بند يدوي</button>
     </section>
@@ -634,24 +635,24 @@ function rowToItem(prod,r,img){
   const sm=desc.match(/\(\s*\d+\s*كرسي\s*\)|\d{2,3}\s*[*xX×]\s*\d{2,3}(?:\s*[*xX×]\s*\d{2,3})?|\d{2,3}\s*سم|\d+\s*باب|\d+\s*كرسي/);
   if(sm){size=sm[0].replace(/[()]/g,"").trim();desc=desc.replace(sm[0],"")}
   desc=desc.replace(/\(\s*\)/g,"").replace(/\s+/g," ").trim()||prod.cat;
-  return {desc,model:String(prod.label||"").replace(/\s*\(\d+\)\s*$/,""),size,color,unit:"قطعة",qty:1,price:+r[3]||0,img:img||"",avail:r[2]};
+  return {desc,model:String(prod.label||"").replace(/\s*\(\d+\)\s*$/,"").replace(/^(\d{3}-\d{3,4})-[\d|]+$/,"$1"),size,color,unit:"قطعة",qty:1,price:+r[3]||0,img:img||"",avail:r[2]};
 }
 let pkTarget=null;
 async function imgOf(prod){if(!prod.id)return "";try{const r=await fetch(CAT.thumbUrl(prod.id,600));if(!r.ok)return "";return await shrinkImg(await r.blob())}catch(e){return ""}}
 function pkClose(){$("pk").hidden=true;document.body.style.overflow=""}
-function pkOpen(){$("pk").hidden=false;document.body.style.overflow="hidden";$("pkQ").value="";pkList();setTimeout(()=>$("pkQ").focus(),100)}
+function pkOpen(q){$("pk").hidden=false;document.body.style.overflow="hidden";$("pkQ").value=typeof q==="string"?q:"";pkList();setTimeout(()=>$("pkQ").focus(),100)}
 function pkList(){const B=$("pkB");B.innerHTML="";const q=$("pkQ").value;const res=CAT.search(q);
   if(!res.length){B.textContent=q?"لا نتائج":"اكتب الكود أو اسم الفئة";return}
   res.forEach(p=>{const d=document.createElement("div");d.className="pk-i";const im=document.createElement("img");im.src=CAT.thumbUrl(p.id,200);const m=document.createElement("div");const b=document.createElement("b");b.textContent=p.label;const s=document.createElement("small");s.textContent=p.cat+(CAT.rowsFor(p.name)?"":" · بدون سعر");m.append(b,s);d.append(im,m);d.onclick=()=>pkRows(p);B.appendChild(d)})}
 function pkRows(p){const B=$("pkB");B.innerHTML="";const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const sel=new Set();
-  const head=document.createElement("div");head.style.cssText="display:flex;gap:10px;align-items:center";const im=document.createElement("img");im.src=CAT.thumbUrl(p.id,200);im.style.cssText="width:72px;height:72px;object-fit:cover;border-radius:8px";const t=document.createElement("b");t.textContent=p.label+" · "+p.cat;t.style.direction="ltr";head.append(im,t);B.appendChild(head);
-  rows.forEach((r,i)=>{const d=document.createElement("div");d.className="pk-r";const a=document.createElement("span");a.textContent=String(r[1]).replace(/\s+/g," ");const pr=document.createElement("span");pr.className="p";pr.textContent=money(r[3])+" ر.س"+(r[2]!=null?" (المتاح: "+r[2]+")":"");d.append(a,pr);d.onclick=()=>{if(sel.has(i))sel.delete(i);else sel.add(i);d.classList.toggle("on",sel.has(i))};B.appendChild(d)});
-  const go=document.createElement("button");go.className="btn primary";go.style.justifyContent="center";go.textContent=rows.length?"إضافة المحدد (أو الكل لو ما حددتش)":"إضافة بدون سعر";
-  go.onclick=async()=>{go.disabled=true;go.textContent="جاري التحميل…";const img=await imgOf(p);const pick=rows.length?(sel.size?[...sel].sort((x,y)=>x-y).map(i=>rows[i]):rows):[[p.label,p.cat,null,0]];
+  const head=document.createElement("div");head.style.cssText="display:flex;gap:10px;align-items:center";const im=document.createElement("img");im.src=CAT.thumbUrl(p.id,200);im.style.cssText="width:72px;height:72px;object-fit:cover;border-radius:8px";const t=document.createElement("b");t.textContent=p.label+" · "+p.cat;t.style.direction="ltr";head.append(im,t);B.appendChild(head);const hint=document.createElement("small");hint.textContent="اضغط على المقاس المطلوب لإضافته بسعره";hint.style.color="var(--muted)";B.appendChild(hint);
+  rows.forEach((r,i)=>{const d=document.createElement("div");d.className="pk-r";const a=document.createElement("span");a.textContent=String(r[1]).replace(/\s+/g," ");const pr=document.createElement("span");pr.className="p";pr.textContent=money(r[3])+" ر.س"+(r[2]!=null?" (المتاح: "+r[2]+")":"");d.append(a,pr);d.onclick=async()=>{d.style.opacity=.5;const img=await imgOf(p);addItemObj(rowToItem(p,r,img));pkClose();toast("تمت إضافة البند")};B.appendChild(d)});
+  const go=document.createElement("button");go.className="btn primary";go.style.justifyContent="center";go.textContent=rows.length?"إضافة كل المقاسات":"إضافة بدون سعر";
+  go.onclick=async()=>{go.disabled=true;go.textContent="جاري التحميل…";const img=await imgOf(p);const pick=rows.length?rows:[[p.label,p.cat,null,0]];
     pick.forEach(r=>addItemObj(rowToItem(p,r,img)));pkClose();toast("تمت إضافة "+pick.length+" بند")};
   B.appendChild(go)}
 function addItemObj(it){const last=S.items[S.items.length-1];if(S.items.length===1&&last&&!last.desc&&!+last.price&&!last.img)S.items.pop();S.items.push(it);renderItems();update()}
-$("addCat").onclick=pkOpen;$("pkBack").onclick=pkClose;$("pkQ").addEventListener("input",pkList);
+$("addCat").onclick=()=>pkOpen();const qsGo=()=>{const v=$("qsQ").value.trim();$("qsQ").value="";pkOpen(v)};$("qsGo").onclick=qsGo;$("qsQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();qsGo()}});if(!CAT)$("qs").hidden=true;$("pkBack").onclick=pkClose;$("pkQ").addEventListener("input",pkList);
 try{const pend=window.parent.__qPending;if(pend&&pend.length){window.parent.__qPending=null;(async()=>{for(const p of pend){const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const img=await imgOf(p);(rows.length?rows:[[p.label,p.cat,null,0]]).forEach(r=>addItemObj(rowToItem(p,r,img)))}})()}}catch(e){}
 window.__qAddPending=async function(list){for(const p of list){const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const img=await imgOf(p);(rows.length?rows:[[p.label,p.cat,null,0]]).forEach(r=>addItemObj(rowToItem(p,r,img)))}toast("تمت الإضافة")};
 fillForm();renderSheet();
