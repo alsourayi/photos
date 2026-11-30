@@ -646,7 +646,7 @@ document.addEventListener("input",e=>{const el=e.target;if(!el.matches||!el.matc
 /* ---------- catalog picker (reads the app's catalog through the parent page) ---------- */
 const CAT=(()=>{try{return window.parent!==window?window.parent.__catalog:null}catch(e){return null}})();
 if(!CAT)$("addCat").hidden=true;
-try{if(window.parent!==window&&window.parent.__qClose){$("bBack").hidden=false;$("bBack").onclick=()=>window.parent.__qClose()}}catch(e){}
+try{$("bBack").hidden=false;$("bBack").onclick=()=>{try{if(window.parent!==window&&window.parent.__qClose){window.parent.__qClose();return}}catch(e){}if(history.length>1)history.back();else location.href="../"}}catch(e){}
 function rowToItem(prod,r,img){
   const full=String(r[1]||"").replace(/\s+/g," ").trim();let desc=full,color="",size="";
   const cm=desc.match(/(?:^|\s)([A-Z][A-Z0-9&+\-\/ ]*[A-Z0-9])(?=\s*$|\s*\()/);
