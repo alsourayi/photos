@@ -885,7 +885,7 @@ const sb=$$("selBtn");if(sb)sb.style.marginRight="0";bb.appendChild(pb);
 if(sb){sb.parentNode.insertBefore(pb,sb);pb.style.marginRight="auto"}
 const CSN="بلاطات موكيت",MN="أصناف الشهر";
 function cards(){const L=$$("gList");if(!L)return[];const a=[...L.querySelectorAll(".gi")];const ph=a.filter(c=>c._it&&c._it.id).map(c=>c._it);const np=a.filter(c=>!c._it&&c.classList.contains("nop")).map(c=>{const b=c.querySelector("b");return{nop:true,label:b?b.textContent.trim():"",lines:[...c.children].filter(e=>e!==b).map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean)}}).filter(o=>o.label);return ph}
-function sync(){let ok=false;try{ok=!bb.hidden&&gCat!==MN&&gCatS!=="__top"&&gCatS!==CSN&&cards().length>0}catch(e){}pb.hidden=!ok}
+function sync(){let ok=false;try{ok=!bb.hidden&&gCatS!=="__top"&&gCatS!==CSN&&cards().length>0}catch(e){}pb.hidden=!ok}
 const rg0=window.renderGallery;window.renderGallery=function(){const r=rg0.apply(this,arguments);Promise.resolve(r).then(sync,sync);return r};
 setTimeout(sync,300);
 function loadImg(it){return new Promise(async res=>{if(it.nop)return res(null);const urls=[thumbUrl(it.id,900),it.src];for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const bl=await r.blob();if(!bl.type.startsWith("image/")||bl.size<500)continue;const bm=await createImageBitmap(bl);return res(bm)}catch(e){}}res(null)})}
