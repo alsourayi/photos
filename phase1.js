@@ -504,3 +504,28 @@ var iv2=setInterval(function(){
   }catch(e){}
 },300);
 })();
+
+/* ---------- زر رجوع عائم واضح في كل التطبيق ---------- */
+(function(){
+var fb=document.createElement("button");
+fb.id="p1back";fb.type="button";fb.setAttribute("aria-label","رجوع");fb.title="رجوع";
+fb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M4 12h15M12 5l7 7-7 7"/></svg><span style="font-size:13px;font-weight:700;margin-inline-start:5px">رجوع</span>';
+fb.style.cssText="position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));inset-inline-start:12px;z-index:14;height:48px;width:auto;min-width:0;max-width:150px;padding:0 16px;border-radius:24px;border:0;background:#1f4e3d;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;cursor:pointer;font-family:inherit";
+document.body.appendChild(fb);
+fb.onclick=function(){
+  var bb=document.getElementById("backBar");
+  if(bb&&!bb.hidden){if(window.goBack)window.goBack();else history.back();return}
+  var tg=document.getElementById("tabGal");
+  if(tg&&!tg.classList.contains("on")){tg.click();return}
+};
+function upd(){
+  var bb=document.getElementById("backBar");
+  var inSub=bb&&!bb.hidden;
+  var tg=document.getElementById("tabGal");
+  var notHome=tg&&!tg.classList.contains("on");
+  var ov=document.getElementById("ov");
+  var ovOpen=ov&&getComputedStyle(ov).display!=="none";
+  fb.style.display=((inSub||notHome)&&!ovOpen)?"flex":"none";
+}
+setInterval(upd,350);
+})();
