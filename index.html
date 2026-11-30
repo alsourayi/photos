@@ -696,7 +696,7 @@ const h=document.createElement("div");h.id="ovHint";h.textContent="اضغط مر
 window.__ovZoom={get:()=>({sc,tx,ty}),reset};
 })();
 </script>
-<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.2</div><script>
+<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.3</div><script>
 (function(){
 var RK={months:{}},RKM=null;
 var $=function(i){return document.getElementById(i)};
@@ -1106,4 +1106,4 @@ window.storageUI=async function(){
   $("stA").onclick=async()=>{if(!confirm("تأكيد: مسح "+sent.length+" صورة مرسلة و"+syn.length+" نسخة صورة مرفوعة على Drive من هذا الجهاز؟ الصور غير المرسلة ("+unsent.length+") وغير المرفوعة ("+pend.length+") لن تُمسح."))return;const n=await delSentPhotos();let k=0;for(const x of syn){x.blob=null;await qput(x);k++}await render();mclose();toast("تم مسح "+n+" مرسلة و"+k+" مرفوعة. غير المرسلة بقيت.")};
 };
 (function(){const t=document.getElementById("verTag");if(t){const b=document.createElement("button");b.type="button";b.textContent="🧹 إدارة التخزين على الجهاز";b.style.cssText="display:block;margin:8px auto 0;background:none;border:0;color:#6b6b6b;font-size:12px;text-decoration:underline";b.onclick=()=>window.storageUI();t.appendChild(b)}})();
-  </script>
+                                                                                            </script>
