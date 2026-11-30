@@ -85,7 +85,6 @@ function markViewed(it){
   RV=RV.filter(function(x){return x.k!==k});
   RV.unshift({k:k,id:it.id||"",cd:cd,nm:nm,cat:it.cat||"",sec:it.sec||"",ts:Date.now()});
   RV=RV.slice(0,30);lsSet("p1_recent_view",RV);
-  VW[k]=(VW[k]||0)+1;lsSet("p1_views",VW);
 }
 window.__p1Viewed=markViewed;
 /* ---------- شوهدت مؤخرًا / آخر البحث ---------- */
@@ -394,9 +393,6 @@ function renderSecs(){
   var secs=[];
   var newest=uniqPK(items.slice().sort(function(a,b){return String(b.t||"").localeCompare(String(a.t||""))})).slice(0,40);
   if(newest.length)secs.push(secRow("🆕","أحدث الأصناف",newest.length,function(){gridView("🆕 أحدث الأصناف",newest)}));
-  var VW2=lsGet("p1_views",{});
-  var viewed=Object.keys(VW2).sort(function(a,b){return VW2[b]-VW2[a]}).map(function(k){return items.find(function(o){return o.i===k})}).filter(Boolean).slice(0,40);
-  if(viewed.length)secs.push(secRow("👁","الأكثر مشاهدة (على جهازك)",viewed.length,function(){gridView("👁 الأكثر مشاهدة",viewed)}));
   var OFF=(g.offers||[]).map(function(x){return String(x).trim()});
   if(OFF.length){var off=items.filter(function(o){var c=codeOfN(o.n);return OFF.some(function(x){return c===x||c.indexOf(x+"-")===0})});
     if(off.length)secs.push(secRow("🏷","العروض المميزة",off.length,function(){gridView("🏷 العروض المميزة",off)}))}
