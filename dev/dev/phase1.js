@@ -256,7 +256,9 @@ function buildPanel(){
 function fillPanel(it){
   buildPanel();if(!panel)return;
   panel.innerHTML="";
-  if(!it||it.local){panel.style.display="none";return}
+  var oi=$("ovImg");
+  if(!it||it.local){panel.style.display="none";if(oi)oi.style.maxHeight="";return}
+  if(oi)oi.style.maxHeight="50dvh";
   var name=it.name||it.label||"",cd=codeOfN(name),pc=pcodeOf(name);
   var rows=rowsForN(name);
   var nm=(rows&&rows[0]&&rows[0][1])||"";
