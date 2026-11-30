@@ -302,7 +302,8 @@ function todayISO(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezone
 function nextNo(iso){
   const key=iso.replace(/-/g,""); const s=store.get(SEQ)||{};
   const n=(s[key]||0)+1; s[key]=n; store.set(SEQ,s);
-  return key+"-"+String(n).padStart(3,"0");
+  let tg=store.get("photos-quote-dev-v1");if(!tg){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";tg=A[Math.floor(Math.random()*A.length)]+A[Math.floor(Math.random()*A.length)];store.set("photos-quote-dev-v1",tg)}
+  return key+"-"+String(n).padStart(3,"0")+"-"+tg;
 }
 const sample={no:"",date:"",valid:7,rep:"",client:{name:"",phone:"",city:"جدة",del:"pct"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
 let S=store.get(KEY)||structuredClone(sample);
@@ -310,7 +311,7 @@ S={area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",...S};
 S.items.forEach(i=>{if(!i.unit)i.unit="قطعة"});
 /* التاريخ يتحدث تلقائيًا لتاريخ اليوم عند فتح الرابط، ورقم العرض يتبعه */
 {const t=todayISO();if(S.date!==t){S.date=t;
-  if(!S.no||/^\d{8}-\d{3}$/.test(S.no)&&S.no.slice(0,8)!==t.replace(/-/g,""))S.no=nextNo(t);
+  if(!S.no||/^\d{8}-\d{3}(-[A-Z0-9]{2})?$/.test(S.no)&&S.no.slice(0,8)!==t.replace(/-/g,""))S.no=nextNo(t);
   store.set(KEY,S)}}
 const UNITS=["قطعة","م²","متر طولي","طقم"];
 const isPiece=u=>!u||u==="قطعة"||u==="طقم";
