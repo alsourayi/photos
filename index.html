@@ -735,7 +735,7 @@ window.setTab=function(g){$("viewRank").hidden=true;$("tabRank").classList.remov
 $("tabRank").onclick=open;
 $("rkMonth").onchange=function(){RKM=this.value;render()};
 ["ownOn","ownOff"].forEach(function(n){var f=window[n];if(typeof f!=="function")return;window[n]=function(){var r=f.apply(this,arguments);try{if(!$("viewRank").hidden)render()}catch(e){}return r}});
-var _ra=window.refreshAll;
+setInterval(function(){try{if(!$("viewRank").hidden&&$("rkNew").hidden===isOwner())render()}catch(e){}},1500);var _ra=window.refreshAll;
 // editor
 var ER=[];
 function rowsUI(){
