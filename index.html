@@ -591,7 +591,7 @@ async function renderGallery(){
           const its=PH[ix].map(o=>{const it=mkItem(o);it.inf=(r.e[0].n?r.e[0].n+" | ":"")+r.e.map(e=>(e.k?e.k+" ":"")+"("+e.q+")"+(e.p?" - "+e.p+" ريال":"")).join(" / ");return it});
           const it=its[0];const c=document.createElement("div");c.className="gi";const im=document.createElement("img");im.alt=it.label;
           im.onerror=()=>{if(it.id&&!im.dataset.r){im.dataset.r=1;im.src=thumbUrl(it.id,300)}else{im.style.visibility="hidden";c.classList.add("err")}};im.src=it.src;c.appendChild(im);
-          its.forEach(x=>LIST.push(x));c.onclick=()=>{IDX=LIST.indexOf(it);openOv(it)};w.appendChild(c);
+          c._mit=it;its.forEach(x=>LIST.push(x));c.onclick=()=>{IDX=LIST.indexOf(it);openOv(it)};w.appendChild(c);
         }else{const c=document.createElement("div");c.className="gi nop";c.textContent="لا توجد صورة بعد";w.appendChild(c)}
         const mi=document.createElement("div");mi.className="mi";
         if(r.c){const b=document.createElement("b");b.textContent=r.c;mi.appendChild(b)}
@@ -884,7 +884,7 @@ pb.style.cssText="background:#fff;border:1px solid #1f4e3d;color:#1f4e3d;border-
 const sb=$$("selBtn");if(sb)sb.style.marginRight="0";bb.appendChild(pb);
 if(sb){sb.parentNode.insertBefore(pb,sb);pb.style.marginRight="auto"}
 const CSN="بلاطات موكيت",MN="أصناف الشهر";
-function cards(){const L=$$("gList");if(!L)return[];const a=[...L.querySelectorAll(".gi")];const ph=a.filter(c=>c._it&&c._it.id).map(c=>c._it);const np=a.filter(c=>!c._it&&c.classList.contains("nop")).map(c=>{const b=c.querySelector("b");return{nop:true,label:b?b.textContent.trim():"",lines:[...c.children].filter(e=>e!==b).map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean)}}).filter(o=>o.label);return ph}
+function cards(){const L=$$("gList");if(!L)return[];const mc=[...L.querySelectorAll(".mcard")];if(mc.length)return mc.filter(w=>w.querySelector(".gi")&&w.querySelector(".gi")._mit).map(w=>{const it=w.querySelector(".gi")._mit;const mi=w.querySelector(".mi");const b=mi&&mi.querySelector("b");return Object.assign({},it,{label:b?b.textContent.trim():it.label,lines:mi?[...mi.children].filter(e=>e!==b).map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean):[]})});const a=[...L.querySelectorAll(".gi")];const ph=a.filter(c=>c._it&&c._it.id).map(c=>c._it);const np=a.filter(c=>!c._it&&c.classList.contains("nop")).map(c=>{const b=c.querySelector("b");return{nop:true,label:b?b.textContent.trim():"",lines:[...c.children].filter(e=>e!==b).map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean)}}).filter(o=>o.label);return ph}
 function sync(){let ok=false;try{ok=!bb.hidden&&gCatS!=="__top"&&gCatS!==CSN&&cards().length>0}catch(e){}pb.hidden=!ok}
 const rg0=window.renderGallery;window.renderGallery=function(){const r=rg0.apply(this,arguments);Promise.resolve(r).then(sync,sync);return r};
 setTimeout(sync,300);
@@ -908,7 +908,7 @@ async function build(items,title,prog){
       const im=imgs[i];if(im){const s=Math.min(bw/im.width,ih/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,bx+(bw-dw)/2,by+(ih-dh)/2,dw,dh)}else{x.fillStyle="#888";x.font="22px sans-serif";x.textAlign="center";x.fillText(it.nop?"بدون صورة":"تعذر تحميل الصورة",bx+bw/2,by+ih/2)}
       let ty=by+ih+40;x.direction="ltr";x.textAlign="center";x.fillStyle="#0b4a8f";x.font="bold 34px sans-serif";x.fillText(dispL(it.label||""),cx+cw/2,ty);
       x.direction="rtl";x.textAlign="right";x.fillStyle="#222";x.font="21px sans-serif";
-      const rows=it.nop?[]:(typeof rowsFor==="function"&&rowsFor(it.name||it.label))||[];const lines=[];if(it.nop){it.lines.forEach(t=>wrap(x,t,cw-36).forEach((l,j)=>lines.push({t:l,b:j===0})))}
+      const rows=it.lines?[]:(typeof rowsFor==="function"&&rowsFor(it.name||it.label))||[];const lines=[];if(it.lines){it.lines.forEach(t=>wrap(x,t,cw-36).forEach((l,j)=>lines.push({t:l,b:j===0})))}
       
       rows.filter(r=>r[3]>0).forEach(r=>{const d=String(r[1]||"").replace(/\s+/g," ").trim();wrap(x,d+" : "+fmt(r[3])+" ريال (المتاح: "+r[2]+")",cw-36).forEach((l,j)=>lines.push({t:l,b:j===0}))});
       if(!lines.length)lines.push({t:"السعر غير متوفر",b:false});
