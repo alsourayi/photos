@@ -7,7 +7,7 @@ function cacheFirst(req,name,max){return caches.open(name).then(function(c){retu
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
 if(u.origin===location.origin){
 if(/thumbs\d+\.json$/.test(u.pathname)){e.respondWith(cacheFirst(r,TH,0));return}
-if(r.mode==='navigate'||/\.(json|webmanifest|html)$/.test(u.pathname)||u.pathname.slice(-1)==='/'){e.respondWith(netFirst(r,SH,5000));return}
+if(r.mode==='navigate'||/\.(json|webmanifest|html|js)$/.test(u.pathname)||u.pathname.slice(-1)==='/'){e.respondWith(netFirst(r,SH,5000));return}
 return}
 if(/(^|\.)googleusercontent\.com$/.test(u.hostname)||u.hostname==='drive.google.com'&&u.pathname.indexOf('/thumbnail')===0){e.respondWith(cacheFirst(r,IM,MAXIMG));return}
 });
