@@ -239,6 +239,34 @@ function favToggle(it){
   F.unshift({k:k,id:it.id||"",cd:codeOfN(it.name||it.label||""),nm:(rows&&rows[0]&&rows[0][1])||"",cat:it.cat||"",sec:it.sec||"",ts:Date.now()});
   F=F.slice(0,200);lsSet("p1_favs",F);toast("أُضيف إلى المفضلة ⭐");return true;
 }
+/* ---------- واتساب: نص موحد + مشاركة صورة ---------- */
+function waCaption(o){
+  var cd=o.cd,nm=o.nm,it=o.it,st=o.st;
+  var lines=["🛋 السريع الدولية للأثاث"];
+  if(nm)lines.push(nm);
+  lines.push("الكود: "+cd);
+  if(it)lines.push("القسم: "+(it.sec||"")+" / "+(it.cat||""));
+  var pr=window.prLine?window.prLine((it&&it.name)||nm||""):"";if(pr)lines.push("السعر: "+pr);
+  if(st!=null)lines.push(st>0?"الحالة: متوفر":"الحالة: غير متوفر");
+  lines.push("الصور: https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd));
+  return lines.join("\n");
+}
+function waShareText(text){
+  if(navigator.share){navigator.share({text:text}).catch(function(){})}
+  else{window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}
+}
+function waShareImage(it,cd,nm,st){
+  var text=waCaption({cd:cd,nm:nm,it:it,st:st});
+  var url=(it&&it.big)||((it&&it.id)?thumb(it.id,1200):"");
+  if(!url){waShareText(text);return}
+  toast("جاري تجهيز الصورة...");
+  fetch(url).then(function(r){if(!r.ok)throw 1;return r.blob()}).then(function(b){
+    if(!b.type||b.type.indexOf("image/")!==0)throw 1;
+    var f=new File([b],cd+".jpg",{type:b.type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:text}).catch(function(){})}
+    else{waShareText(text+"\nرابط الصورة: "+url)}
+  }).catch(function(){waShareText(text)});
+}
 /* ---------- بطاقة الصنف داخل العارض ---------- */
 var panel=null;
 function stockOf(name){
@@ -282,17 +310,12 @@ function fillPanel(it){
   });
   var favB=mk(isFav(favKey(it))?"★ في المفضلة":"☆ مفضلة",function(x){var on=favToggle(it);x.textContent=on?"★ في المفضلة":"☆ مفضلة";x.classList.toggle("on",on)});
   favB.classList.toggle("on",isFav(favKey(it)));
-  mk("💬 بيانات واتساب",function(){
-    var lines=["🛋 السريع الدولية للأثاث"];
-    if(nm)lines.push(nm);
-    lines.push("الكود: "+cd);
-    lines.push("القسم: "+(it.sec||"")+" / "+(it.cat||""));
-    var pr=window.prLine?window.prLine(name):"";if(pr)lines.push("السعر: "+pr);
-    if(st!=null)lines.push(st>0?"الحالة: متوفر":"الحالة: غير متوفر");
-    lines.push("الصور: https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd));
-    var text=lines.join("\n");
-    if(navigator.share){navigator.share({text:text}).catch(function(){})}
-    else{window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}
+  mk("🖼 صورة واتساب",function(){waShareImage(it,cd,nm,st)});
+  mk("💬 بيانات واتساب",function(){waShareText(waCaption({cd:cd,nm:nm,it:it,st:st}))});
+  mk("🔗 نسخ رابط الصنف",function(){
+    var u="https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd);
+    var done=function(){toast("تم نسخ رابط الصنف")};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){toast(u)})}else{var ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast(u)}ta.remove()}
   });
   mk("🧾 أضف لعرض سعر",function(){
     if(window.__qOpen){window.__qOpen([{id:it.id,name:it.name,cat:it.cat,label:it.label||cd}]);toast("أُضيف إلى عرض السعر")}
@@ -340,6 +363,19 @@ function favView(fq){
   L.innerHTML="";L.dataset.p1view="1";
   var bb=$("backBar");bb.hidden=false;$("backTitle").textContent="⭐ المفضلة ("+F.length+")";
   var tools=document.createElement("div");tools.className="p1ft";
+  if(F.length){
+    var sh=document.createElement("button");sh.type="button";sh.className="p1chip";sh.textContent="📤 مشاركة واتساب ("+F.length+")";
+    sh.onclick=function(){
+      var lines=["🛋 السريع الدولية للأثاث — أصناف مختارة ("+F.length+")",""];
+      F.forEach(function(f,i){
+        var pr=window.prLine?window.prLine(f.cd||""):"";
+        var l=(i+1)+") "+f.cd+(f.nm?" — "+f.nm:"")+(pr?" — "+pr:"");
+        l+="\nhttps://alsourayi.github.io/photos/?q="+encodeURIComponent(f.cd);
+        lines.push(l)});
+      waShareText(lines.join("\n"));
+    };
+    tools.appendChild(sh);
+  }
   var si=document.createElement("input");si.className="p1fs";si.placeholder="🔍 ابحث داخل المفضلة";si.value=fq||"";
   si.oninput=function(){favView(si.value)};
   tools.appendChild(si);L.appendChild(tools);
