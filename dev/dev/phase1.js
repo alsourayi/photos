@@ -228,7 +228,7 @@ function codeOfN(n){var f=AG("codeOf");return f?f(n):String(n||"").replace(/\.[^
 function pcodeOf(n){var f=AG("pcode");if(f)return f(n);var m=String(n||"").match(/^(\d{3}-\d{3,4})(?!\d)/);return m?m[1]:""}
 function rowsForN(n){var f=AG("rowsFor");try{return f?f(n):null}catch(e){return null}}
 function gItems(){var g=AG("G");return (g&&g.items)||[]}
-function toast(m){var t=AG("toast");if(t)t(m);else{var d=$("toast");if(d){d.textContent=m;d.className="show";setTimeout(function(){d.className=""},1800)}}}
+function toast(m){try{var t=AG("toast");if(t){t(m);return}}catch(e){}try{var d=$("toast");if(d){d.textContent=m;d.className="show";setTimeout(function(){d.className=""},1800)}}catch(e){}}
 /* ---------- المفضلة ---------- */
 var F=lsGet("p1_favs",[]);
 function favKey(it){return it.id||pcodeOf(it.name||it.label||"")||codeOfN(it.name||it.label||"")}
@@ -319,9 +319,10 @@ function mkTile(o,listRef){
   return c;
 }
 function gridView(title,items,extra){
-  var L=$("gList");L.innerHTML="";L.dataset.p1view="1";
+  var L=$("gList");
+  if(!L.dataset.p1view){try{history.pushState({g:1,p1:"v"},"")}catch(e){}}
+  L.innerHTML="";L.dataset.p1view="1";
   var bb=$("backBar");bb.hidden=false;$("backTitle").textContent=title+" ("+items.length+")";
-  try{history.pushState({g:1,p1:"v"},"")}catch(e){}
   if(extra)L.appendChild(extra);
   var g=document.createElement("div");g.className="grid";
   var its=items.map(function(o){return {src:(AG("T")||{})[o.i]||thumb(o.i,300),big:thumb(o.i,1200),cap:codeOfN(o.n)+" - "+o.c,id:o.i,label:codeOfN(o.n),name:o.n,cat:o.c,sec:o.s}});
@@ -333,7 +334,9 @@ function gridView(title,items,extra){
 }
 /* ---------- صفحة المفضلة ---------- */
 function favView(fq){
-  var L=$("gList");L.innerHTML="";L.dataset.p1view="1";
+  var L=$("gList");
+  if(!L.dataset.p1view){try{history.pushState({g:1,p1:"v"},"")}catch(e){}}
+  L.innerHTML="";L.dataset.p1view="1";
   var bb=$("backBar");bb.hidden=false;$("backTitle").textContent="⭐ المفضلة ("+F.length+")";
   var tools=document.createElement("div");tools.className="p1ft";
   var si=document.createElement("input");si.className="p1fs";si.placeholder="🔍 ابحث داخل المفضلة";si.value=fq||"";
