@@ -242,15 +242,19 @@ function favToggle(it){
 /* ---------- واتساب: نص موحد + مشاركة صورة ---------- */
 function waCaption(o){
   var cd=o.cd,nm=o.nm,it=o.it,st=o.st;
-  var lines=["🛋 السريع الدولية للأثاث"];
+  var lines=[];
   if(nm)lines.push(nm);
-  lines.push("الكود: "+cd);
-  if(it)lines.push("القسم: "+(it.sec||"")+" / "+(it.cat||""));
   var pl=(window.prLines?window.prLines((it&&it.name)||nm||"",8):[])||[];
-  if(pl.length){lines.push("الأسعار:");pl.forEach(function(r){lines.push((r.d?r.d+" : ":"")+r.t)})}
+  if(pl.length){pl.forEach(function(r){lines.push((r.d?r.d+" : ":"")+r.t)})}
   else{var pr=window.prLine?window.prLine((it&&it.name)||nm||""):"";if(pr)lines.push("السعر: "+pr)}
+  if(st!=null)lines.push("الكمية: "+st);
+  var rem=null;
+  try{var G=AG("G");var pc=pcodeOf((it&&it.name)||nm||"");var ML=(G&&G.monthL)||[];var hit=false,tq=0,td=0;
+    ML.forEach(function(e){if(e&&e.k===pc&&typeof e.d==="number"){hit=true;tq+=(+e.q||0);td+=(+e.d||0)}});
+    if(hit)rem=tq-td;
+  }catch(e){}
+  if(rem!=null)lines.push("المتبقي من المخزون: "+rem);
   if(st!=null)lines.push(st>0?"الحالة: متوفر":"الحالة: غير متوفر");
-  lines.push("الصور: https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd));
   return lines.join("\n");
 }
 function waShareText(text){
