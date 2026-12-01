@@ -111,7 +111,7 @@ function renderQuick(){
     RS.forEach(function(t){var b=document.createElement("button");b.type="button";b.className="p1chip";b.textContent=t;
       b.onclick=function(){AS("gQ",t);$("gq").value=t;AS("gCat","");AS("gCatS","");window.__p1SetHit();var rg=AG("renderGallery")||window.renderGallery;if(rg)rg()};w.appendChild(b)});
     quick.appendChild(w)}
-  if(RV.length){var h2=document.createElement("div");h2.className="p1qh";h2.textContent="شوهدت مؤخرًا";quick.appendChild(h2);
+  if(false&&RV.length){var h2=document.createElement("div");h2.className="p1qh";h2.textContent="شوهدت مؤخرًا";quick.appendChild(h2);
     var w2=document.createElement("div");w2.className="p1chips";
     RV.slice(0,8).forEach(function(x){var b=document.createElement("button");b.type="button";b.className="p1chip";b.textContent=(x.nm?x.nm+" - ":"")+x.cd;
       b.onclick=function(){openRv(x)};w2.appendChild(b)});
@@ -485,7 +485,7 @@ var iv2=setInterval(function(){
   var t=setInterval(function(){
     var qk=document.querySelector(".p1quick");
     if(!qk)return;
-    if(!document.getElementById("p1favChip")){
+    if(false&&!document.getElementById("p1favChip")){
       var h=document.createElement("div");h.className="p1qh";h.textContent="المفضلة";
       var w3=document.createElement("div");w3.className="p1chips";
       var b=document.createElement("button");b.type="button";b.id="p1favChip";b.className="p1chip";b.textContent="⭐ الأصناف المفضلة ("+F.length+")";
