@@ -786,10 +786,20 @@ function drawRank(m,c,mm){
   var g=x.createLinearGradient(16,0,W-16,0);g.addColorStop(0,"#1d4a85");g.addColorStop(1,"#0b2447");
   x.save();x.beginPath();x.rect(16,16,W-32,170);x.clip();rrect(x,g,16,16,W-32,170,22);x.restore();
   x.fillStyle=g;x.fillRect(16,100,W-32,86);
-  x.textAlign="center";x.fillStyle="#fff";x.font="bold 34px "+F;x.fillText(m.title||"ترتيب المناديب",W/2,86);
+  x.textAlign="center";
+  var ttl=m.title||"ترتيب المناديب",tfs=34,tl=[ttl];
+  x.font="bold "+tfs+"px "+F;
+  if(x.measureText(ttl).width>W-90){tfs=28;x.font="bold 28px "+F;
+    if(x.measureText(ttl).width>W-90){var ws=ttl.split(" "),bt=null;
+      for(var wi=1;wi<ws.length;wi++){var la=ws.slice(0,wi).join(" "),lb=ws.slice(wi).join(" ");
+        var lw=Math.max(x.measureText(la).width,x.measureText(lb).width);if(bt==null||lw<bt[0])bt=[lw,la,lb]}
+      tl=[bt[1],bt[2]]}}
+  var ty0=tl.length>1?64:86,subY=tl.length>1?146:128,goldY=tl.length>1?168:150;
+  x.fillStyle="#fff";
+  tl.forEach(function(l,li){x.fillText(l,W/2,ty0+li*38)});
   var sub=["نتائج شهر "+mm[1]+"/"+mm[0]];if(m.from&&m.to)sub.push("الفترة من "+dmy(m.from)+" حتى "+dmy(m.to));if(m.sub)sub.push(m.sub);
-  x.fillStyle="#d5e0f2";x.font="19px "+F;x.fillText(sub.join("  |  "),W/2,128);
-  x.fillStyle="#e8c15a";x.fillRect(W/2-45,150,90,4);
+  x.fillStyle="#d5e0f2";x.font="19px "+F;x.fillText(sub.join("  |  "),W/2,subY);
+  x.fillStyle="#e8c15a";x.fillRect(W/2-45,goldY,90,4);
   var st=[["إجمالي الهدف",fmt(c.T),"#1d4a85"],["إجمالي المحقق",fmt(c.A,2),"#1d4a85"],["إجمالي الكمية",fmt(c.Q),"#1d4a85"],["نسبة الإنجاز",fmt(c.P,2)+"%","#1e8449"]];
   var cw=(W-32-48-30)/4;
   st.forEach(function(s,i){var X=W-16-24-cw-i*(cw+10);rrect(x,"#fff",X,206,cw,92,14);x.strokeStyle="#dfe4ec";x.lineWidth=1.5;x.stroke();x.fillStyle=s[2];x.fillRect(X+14,206,cw-28,4);
