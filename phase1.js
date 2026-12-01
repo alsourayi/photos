@@ -246,7 +246,9 @@ function waCaption(o){
   if(nm)lines.push(nm);
   lines.push("الكود: "+cd);
   if(it)lines.push("القسم: "+(it.sec||"")+" / "+(it.cat||""));
-  var pr=window.prLine?window.prLine((it&&it.name)||nm||""):"";if(pr)lines.push("السعر: "+pr);
+  var pl=(window.prLines?window.prLines((it&&it.name)||nm||"",8):[])||[];
+  if(pl.length){lines.push("الأسعار:");pl.forEach(function(r){lines.push((r.d?r.d+" : ":"")+r.t)})}
+  else{var pr=window.prLine?window.prLine((it&&it.name)||nm||""):"";if(pr)lines.push("السعر: "+pr)}
   if(st!=null)lines.push(st>0?"الحالة: متوفر":"الحالة: غير متوفر");
   lines.push("الصور: https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd));
   return lines.join("\n");
@@ -266,6 +268,32 @@ function waShareImage(it,cd,nm,st){
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:text}).catch(function(){})}
     else{waShareText(text+"\nرابط الصورة: "+url)}
   }).catch(function(){waShareText(text)});
+}
+function waShareImageOnly(it,cd){
+  var url=(it&&it.big)||((it&&it.id)?thumb(it.id,1200):"");
+  if(!url){toast("لا توجد صورة");return}
+  toast("جاري تجهيز الصورة...");
+  fetch(url).then(function(r){if(!r.ok)throw 1;return r.blob()}).then(function(b){
+    if(!b.type||b.type.indexOf("image/")!==0)throw 1;
+    var f=new File([b],cd+".jpg",{type:b.type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){})}
+    else{var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=cd+".jpg";document.body.appendChild(a);a.click();a.remove();toast("المشاركة المباشرة غير متاحة هنا، نزّلت الصورة — ابعتها من الاستوديو")}
+  }).catch(function(){toast("تعذر تجهيز الصورة")});
+}
+function waAsk(it){
+  var old=document.getElementById("p1ask");if(old)old.remove();
+  var nm0=(it&&(it.name||it.label))||"";var cd=codeOfN(nm0);
+  var rows=rowsForN(nm0);var nm=(rows&&rows[0]&&rows[0][1])||"";var st=stockOf(nm0);
+  var ov=document.createElement("div");ov.id="p1ask";
+  ov.style.cssText="position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px";
+  var bx=document.createElement("div");bx.style.cssText="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:320px;text-align:center";
+  var h=document.createElement("b");h.textContent="مشاركة واتساب";bx.appendChild(h);
+  function btn(t,fn,primary){var b=document.createElement("button");b.type="button";b.textContent=t;b.style.cssText="display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;background:"+(primary?"#25a244":"#1f4e3d")+";color:#fff";b.onclick=function(e){e.stopPropagation();ov.remove();fn()};bx.appendChild(b);return b}
+  btn("🖼 صورة فقط",function(){waShareImageOnly(it,cd)});
+  btn("🖼💬 الصورة مع البيانات",function(){waShareImage(it,cd,nm,st)},true);
+  var c=document.createElement("button");c.type="button";c.textContent="إلغاء";c.style.cssText="display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:#e5e0d3;color:#222;font:inherit";c.onclick=function(){ov.remove()};bx.appendChild(c);
+  ov.onclick=function(e){if(e.target===ov)ov.remove()};
+  ov.appendChild(bx);document.body.appendChild(ov);
 }
 /* ---------- بطاقة الصنف داخل العارض ---------- */
 var panel=null;
@@ -300,7 +328,7 @@ function fillPanel(it){
   panel.appendChild(sub);
   var pl=(window.prLines?window.prLines(name,6):[])||[];
   if(pl.length){var ul=document.createElement("div");ul.className="p1c-specs";
-    pl.slice(0,6).forEach(function(r){var d=document.createElement("div");var a=document.createElement("bdi");a.dir="auto";a.textContent=r.d?r.d+" : ":"";var bb=document.createElement("bdi");bb.dir="rtl";bb.textContent=r.t;d.appendChild(a);d.appendChild(bb);ul.appendChild(d)});
+    pl.slice(0,6).forEach(function(r){var d=document.createElement("div");var a=document.createElement("bdi");a.dir="auto";a.textContent=r.d||"";d.appendChild(a);if(r.d)d.appendChild(document.createTextNode(" : "));var bb=document.createElement("bdi");bb.dir="rtl";bb.textContent=r.t;d.appendChild(bb);ul.appendChild(d)});
     panel.appendChild(ul)}
   var row=document.createElement("div");row.className="p1c-btns";
   function mk(t,fn,cls){var x=document.createElement("button");x.type="button";x.className="p1b "+(cls||"");x.textContent=t;x.onclick=function(e){e.stopPropagation();fn(x)};row.appendChild(x);return x}
@@ -478,7 +506,7 @@ var iv2=setInterval(function(){
   clearInterval(iv2);
   buildPanel();
   var oo=AG("openOv")||window.openOv;
-  if(oo&&!oo.__p1c){var w=function(it){var r=oo.apply(this,arguments);try{fillPanel(it)}catch(e){}return r};w.__p1c=1;w.__p1=oo.__p1;window.openOv=w}
+  if(oo&&!oo.__p1c){var w=function(it){var r=oo.apply(this,arguments);try{fillPanel(it)}catch(e){}return r};w.__p1c=1;w.__p1=oo.__p1;window.openOv=w}   var osb=$("ovShare");if(osb&&!osb.__p1ask){osb.__p1ask=1;osb.onclick=function(){var it=AG("curIt");if(it)waAsk(it)}}
   var rg=AG("renderGallery")||window.renderGallery;
   if(rg&&!rg.__p1s){var w2=function(){var r=rg.apply(this,arguments);if(r&&r.then)return r.then(function(x){try{renderSecs()}catch(e){}return x});try{renderSecs()}catch(e){};return r};w2.__p1s=1;w2.__p1=rg.__p1;window.renderGallery=w2}
   /* زر المفضلة ضمن الصفوف السريعة */
