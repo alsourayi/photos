@@ -1135,12 +1135,27 @@ async function procQ(){
   QRUN=false;qBadge();renderGallery()}
 window.addEventListener("online",()=>{procQ()});
 // ---------- add photos (owner) ----------
-async function prep(file){ // compress to max 2400px JPEG unless already small
-  let bm;try{bm=await createImageBitmap(file)}catch(e){throw new Error("صيغة الصورة غير مدعومة على هذا الجهاز (جرّب JPG أو PNG)")}
-  const mx=2400,sc=Math.min(1,mx/Math.max(bm.width,bm.height));
-  if(sc===1&&file.type==="image/jpeg"&&file.size<2.5e6)return file;
-  const cv=document.createElement("canvas");cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
-  return await new Promise(r=>cv.toBlob(b=>r(b),"image/jpeg",0.9))}
+async function prep(file){ // Decode retries and HTMLImageElement fallback; preserve small JPEG bytes.
+  let bm,fail;
+  for(const delay of [0,150,500]){
+    if(delay)await new Promise(r=>setTimeout(r,delay));
+    try{bm=await createImageBitmap(file);break}catch(e){fail=e}
+  }
+  if(!bm){
+    const url=URL.createObjectURL(file);
+    try{bm=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=url})}
+    catch(e){throw new Error("تعذر قراءة الصورة، جرّب اختيارها مرة ثانية بصيغة JPG أو PNG")}
+    finally{URL.revokeObjectURL(url)}
+  }
+  const w=bm.naturalWidth||bm.width,h=bm.naturalHeight||bm.height;
+  if(!w||!h)throw new Error("تعذر قراءة أبعاد الصورة");
+  const mx=2400,sc=Math.min(1,mx/Math.max(w,h));
+  if(sc===1&&file.type==="image/jpeg"&&file.size<2.5e6){if(bm.close)bm.close();return file}
+  const cv=document.createElement("canvas");cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+  if(bm.close)bm.close();
+  const out=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.9));
+  if(!out)throw new Error("تعذر تجهيز الصورة، حاول مرة ثانية");
+  return out}
 async function sha(bl){const h=await crypto.subtle.digest("SHA-256",await bl.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join("")}
 $("btnAdd")&&0;
 function openAdd(){
@@ -1216,4 +1231,4 @@ window.storageUI=async function(){
   $("stA").onclick=async()=>{if(!confirm("تأكيد: مسح "+sent.length+" صورة مرسلة و"+syn.length+" نسخة صورة مرفوعة على Drive من هذا الجهاز؟ الصور غير المرسلة ("+unsent.length+") وغير المرفوعة ("+pend.length+") لن تُمسح."))return;const n=await delSentPhotos();let k=0;for(const x of syn){x.blob=null;await qput(x);k++}await render();mclose();toast("تم مسح "+n+" مرسلة و"+k+" مرفوعة. غير المرسلة بقيت.")};
 };
 (function(){const t=document.getElementById("verTag");if(t){const b=document.createElement("button");b.type="button";b.textContent="🧹 إدارة التخزين على الجهاز";b.style.cssText="display:block;margin:8px auto 0;background:none;border:0;color:#6b6b6b;font-size:12px;text-decoration:underline";b.onclick=()=>window.storageUI();t.appendChild(b)}})();
-</script>
+  </script>
