@@ -1,4 +1,4 @@
-var V='sw-v19';var SH=V+'-shell',IM=V+'-img',TH=V+'-thumbs',MAXIMG=300;
+var V='sw-v20';var SH=V+'-shell',IM=V+'-img',TH=V+'-thumbs',MAXIMG=300;
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(SH).then(function(c){return c.addAll(['./','manifest.webmanifest']).catch(function(){})}))});
 self.addEventListener('activate',function(e){e.waitUntil((async function(){var ks=await caches.keys();await Promise.all(ks.filter(function(k){return k.indexOf(V)!==0}).map(function(k){return caches.delete(k)}));await self.clients.claim();var cs=await self.clients.matchAll();cs.forEach(function(c){c.postMessage({t:'sw-active',v:V})})})())});
 async function trim(name,max){var c=await caches.open(name);var k=await c.keys();if(k.length>max){for(var i=0;i<k.length-max;i++)await c.delete(k[i])}}
