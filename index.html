@@ -742,7 +742,8 @@ async function load(){
 function keys(){return Object.keys(RK.months||{}).sort().reverse()}
 function calc(m){
   var rows=(m.rows||[]).map(function(r){var t=+r.t||0,a=+r.a||0;return{n:r.n,t:t,a:a,q:+r.q||0,p:t>0?a/t*100:0}});
-  rows.sort(function(x,y){return y.p-x.p||y.a-x.a});
+  var allZ=rows.every(function(r){return r.a===0});
+  rows.sort(allZ?function(x,y){return x.n.localeCompare(y.n,"ar")}:function(x,y){return y.p-x.p||y.a-x.a});
   var T=0,A=0,Q=0;rows.forEach(function(r){T+=r.t;A+=r.a;Q+=r.q});
   return{rows:rows,T:T,A:A,Q:Q,P:T>0?A/T*100:0}
 }
