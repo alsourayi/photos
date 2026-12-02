@@ -557,12 +557,19 @@ function hasrUnits(wp,photo,notes,q){
   var ta=total();var taw=ta*(1+wp/100);
   if(q.p)srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b;font-size:14px"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td><td style="'+TD+'">'+mon(carpetGrand)+' ريال</td></tr>';
   else srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td></tr>';
+  var furGrandTop=0;
+  if(q.p){var gmT=furGrandNorm();Object.keys(gmT).forEach(function(k){var pr=parseFloat((q.furP||{})[k]);if(!isNaN(pr)&&pr>0)furGrandTop+=gmT[k]*pr})}
+  var cardA='<td style="border:1px solid #c9d4e0;background:#eef2f7;padding:10px 6px;text-align:center"><div style="font-size:12px;color:#13294b;font-weight:700;margin-bottom:4px">\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u0648\u0643\u064a\u062a'+(q.tileT?' ('+escH(q.tileT)+')':'')+'</div><div style="font-size:15.5px;font-weight:800;color:#13294b">'+mon(carpetGrand)+' \u0631\u064a\u0627\u0644</div></td>';
+  var cardF='<td style="border:1px solid #c9d4e0;background:#eef2f7;padding:10px 6px;text-align:center"><div style="font-size:12px;color:#13294b;font-weight:700;margin-bottom:4px">\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0623\u062b\u0627\u062b</div><div style="font-size:15.5px;font-weight:800;color:#13294b">'+mon(furGrandTop)+' \u0631\u064a\u0627\u0644</div></td>';
+  var cardG='<td style="border:1px solid #13294b;background:#13294b;padding:10px 6px;text-align:center"><div style="font-size:12px;color:#fff;font-weight:700;margin-bottom:4px">\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0639\u0627\u0645</div><div style="font-size:17px;font-weight:800;color:#fff">'+mon(carpetGrand+furGrandTop)+' \u0631\u064a\u0627\u0644</div></td>';
+  var sumTop=q.p?'<div style="margin:2px 0 14px"><div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin-bottom:8px">\u0645\u0644\u062e\u0635 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a\u0627\u062a</div><table style="width:100%;border-collapse:separate;border-spacing:6px 0;table-layout:fixed"><tr>'+cardA+(furGrandTop>0?cardF:'')+cardG+'</tr></table></div>':'';
   var ph=photo?'<div style="text-align:center;margin:4px 0 2px"><img src="'+photo+'" style="max-width:40%;max-height:280px;border:1px solid #bbb;padding:4px;background:#fff"></div>':'';
   U.push({h:'<div>'
     +'<div style="display:flex;justify-content:space-between;align-items:flex-start"><img src="'+LOGO_HASR+'" style="width:150px"><div style="font-size:12px;color:#666;padding-top:8px">جدول حصر الكميات</div></div>'
     +'<div style="height:3px;background:#c21d38;margin:8px 0 18px"></div>'
     +'<div style="text-align:center;font-size:21px;font-weight:800;color:#13294b;margin-bottom:14px">'+(q.p?'عرض سعر الأثاث والموكيت':'حصر كميات الأثاث والموكيت')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;margin-bottom:12px">'+dRow('العميل',st.client||'—')+dRow('نوع المستند',q.p?'عرض سعر':'حصر كميات (بدون أسعار)')+dRow('التاريخ',arToday())+(q.p&&q.tileT?dRow('نوع بلاط الموكيت',q.tileT):'')+'</table>'
+    +sumTop
     +ph
     +'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin:14px 0 6px">ملخص مساحات بلاطات الموكيت</div>'
     +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th>'+(q.p?'<th style="'+TH+'">إجمالي الموكيت</th>':'')+'</tr></thead><tbody>'+srows+'</tbody></table>'
