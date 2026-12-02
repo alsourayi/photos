@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3864">
+<title>استفسارات العملاء للمناديب</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{background:#edf0f5;color:#1e3a66;min-height:100vh;padding:18px 14px 60px}
+.wrap{max-width:560px;margin:0 auto}
+h1{text-align:center;font-size:26px;font-weight:800;color:#1e3a66;margin:8px 0 18px}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+.tab{flex:1;text-align:center;padding:12px;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;border:0;background:#dce7f5;color:#1e3a66}
+.tab.on{background:#3a7bd5;color:#fff}
+.subrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.subrow .t{font-weight:800;font-size:16px}
+.ghost{background:#fff;border:1px solid #c6cfdd;color:#1e3a66;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer}
+label{display:block;text-align:right;font-weight:800;font-size:15px;margin:14px 0 7px}
+.req{color:#d93030;margin-inline-start:3px}
+input[type=text],input[type=tel],select,textarea{width:100%;background:#fff;border:1px solid #d5dce7;border-radius:12px;padding:14px 16px;font-size:16px;color:#1e3a66;text-align:right;font-family:inherit}
+input::placeholder,textarea::placeholder{color:#9aa5b5}
+input.err,select.err,textarea.err{border-color:#d93030;box-shadow:0 0 0 2px #d9303022}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%231e3a66' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 16px center;cursor:pointer}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1}
+textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#fff;border:1px solid #c6cfdd;color:#1e3a66;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.chip:active{background:#dce7f5}
+.studio{width:100%;margin-top:14px;background:#fff;border:1.5px solid #3a7bd5;color:#1e3a66;border-radius:12px;padding:13px;font-size:15.5px;font-weight:800;cursor:pointer}
+.orfile{display:block;text-align:center;margin-top:8px;font-size:13.5px;color:#3a7bd5;font-weight:700;cursor:pointer;text-decoration:underline}
+.preview{margin-top:10px;display:none;position:relative}
+.preview img{width:100%;border-radius:12px;border:1px solid #d5dce7;display:block}
+.preview .rm{position:absolute;top:8px;left:8px;background:#d93030;color:#fff;border:0;border-radius:999px;width:32px;height:32px;font-size:16px;cursor:pointer}
+.big{width:100%;border:0;border-radius:12px;padding:16px;font-size:17.5px;font-weight:800;color:#fff;cursor:pointer;margin-top:14px}
+.red{background:#d93030}
+.green{background:#28a745}
+.twob{display:flex;gap:10px;margin-top:12px}
+.twob button{flex:1;background:#fff;border:1px solid #c6cfdd;color:#1e3a66;border-radius:12px;padding:14px;font-size:15.5px;font-weight:800;cursor:pointer}
+.list{margin-top:6px}
+.card{background:#fff;border:1px solid #d5dce7;border-radius:14px;padding:14px;margin-bottom:12px}
+.card .nm{font-weight:800;font-size:16.5px}
+.card .mt{font-size:13.5px;color:#5b6b85;margin-top:3px}
+.card .rq{font-size:14.5px;color:#33445e;margin-top:8px;line-height:1.7;white-space:pre-wrap;max-height:110px;overflow:hidden}
+.card .acts{display:flex;gap:8px;margin-top:10px}
+.card .acts button{flex:1;border-radius:10px;padding:9px;font-size:13.5px;font-weight:800;cursor:pointer;border:1px solid #c6cfdd;background:#fff;color:#1e3a66}
+.card .acts .wa{background:#28a745;border-color:#28a745;color:#fff}
+.card .acts .del{color:#d93030}
+.empty{text-align:center;color:#7a879c;margin-top:40px;font-size:15px;line-height:2}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e3a66;color:#fff;padding:12px 22px;border-radius:999px;font-size:14.5px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+.ver{text-align:center;color:#9aa5b5;font-size:12px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>استفسارات العملاء للمناديب</h1>
+<div class="tabs">
+  <button class="tab on" id="tabNew">طلب جديد</button>
+  <button class="tab" id="tabFol">المتابعة (<span id="folCount">0</span>)</button>
+</div>
+
+<div id="pageNew">
+  <div class="subrow">
+    <span class="t">بيانات طلب جديد</span>
+    <button class="ghost" id="btnClear">طلب جديد فارغ</button>
+  </div>
+
+  <label>اسم الشركة</label>
+  <input type="text" id="fCo" placeholder="شركة النور للمقاولات">
+
+  <label>اسم العميل <span class="req">*</span></label>
+  <input type="text" id="fCl" placeholder="محمد أحمد">
+
+  <div class="row2">
+    <div>
+      <label>المدينة</label>
+      <select id="fCity"></select>
+    </div>
+    <div>
+      <label>المنطقة <span class="req">*</span></label>
+      <select id="fReg"><option value="">اختر المنطقة</option></select>
+    </div>
+  </div>
+
+  <label>الطلب <span class="req">*</span></label>
+  <textarea id="fReq" placeholder="اكتب الطلب بالتفصيل، والخانة تكبر مع الكتابة..."></textarea>
+  <div class="chips" id="chips"></div>
+
+  <button class="studio" id="btnStudio">إضافة صورة من الاستوديو</button>
+  <span class="orfile" id="btnFile">أو إرفاق صورة من الجهاز</span>
+  <input type="file" id="fImg" accept="image/*" style="display:none">
+  <div class="preview" id="preview"><img id="pvImg" alt=""><button class="rm" id="pvRm">✕</button></div>
+
+  <label>رقم الجوال <span class="req">*</span></label>
+  <input type="tel" id="fMob" placeholder="05xxxxxxxx" dir="rtl">
+
+  <button class="big red" id="btnSave">حفظ الصورة وتسجيل الطلب</button>
+  <button class="big green" id="btnWA">إرسال صورة الاستفسار على الواتس اب</button>
+  <div class="twob">
+    <button id="btnCopyImg">نسخ الصورة</button>
+    <button id="btnCopyTxt">نسخ كنص</button>
+  </div>
+</div>
+
+<div id="pageFol" style="display:none">
+  <div class="list" id="list"></div>
+  <div class="empty" id="emptyFol">لا توجد طلبات مسجلة بعد.<br>سجّل أول طلب من تبويب «طلب جديد».</div>
+</div>
+
+<div class="ver">استفسارات العملاء v1.0 · تعمل بدون إنترنت بعد أول فتح</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var CITIES=['الرياض','جدة','مكة المكرمة','المدينة المنورة','الطائف','الدمام','الخبر','الظهران','الجبيل','الأحساء','القطيف','بريدة','عنيزة','أبها','خميس مشيط','تبوك','حائل','جازان','نجران','الباحة','ينبع','عرعر','سكاكا'];
+var REGIONS=['الرياض','مكة المكرمة','المدينة المنورة','المنطقة الشرقية','عسير','تبوك','القصيم','حائل','الحدود الشمالية','جازان','نجران','الباحة','الجوف'];
+var CHIPS=['أثاث مكتبي','كنب','سجاد','سجاد مع التركيب','دواليب'];
+var LS='inquiries_v1';
+var photoData=null;
+
+function $(id){return document.getElementById(id)}
+function toast(m){var t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity=0},2600)}
+
+CITIES.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;$('fCity').appendChild(o)});
+REGIONS.forEach(function(r){var o=document.createElement('option');o.value=r;o.textContent=r;$('fReg').appendChild(o)});
+CHIPS.forEach(function(c){
+  var b=document.createElement('button');b.className='chip';b.textContent=c;
+  b.onclick=function(){var t=$('fReq');t.value=t.value?(t.value.replace(/\s+$/,'')+'، '+c):c;grow(t);t.focus()};
+  $('chips').appendChild(b);
+});
+function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,320)+'px'}
+$('fReq').addEventListener('input',function(){grow(this)});
+
+$('btnStudio').onclick=function(){window.open('https://alsourayi.github.io/photos/','_blank')};
+$('btnFile').onclick=function(){$('fImg').click()};
+$('fImg').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var mx=900,s=Math.min(1,mx/Math.max(im.width,im.height));
+      var cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
+      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+      photoData=cv.toDataURL('image/jpeg',0.85);
+      $('pvImg').src=photoData;$('preview').style.display='block';
+    };
+    im.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+  this.value='';
+});
+$('pvRm').onclick=function(){photoData=null;$('preview').style.display='none'};
+
+$('tabNew').onclick=function(){showTab(0)};
+$('tabFol').onclick=function(){showTab(1)};
+function showTab(i){
+  $('tabNew').className='tab'+(i===0?' on':'');
+  $('tabFol').className='tab'+(i===1?' on':'');
+  $('pageNew').style.display=i===0?'':'none';
+  $('pageFol').style.display=i===1?'':'none';
+  if(i===1)renderList();
+}
+$('btnClear').onclick=function(){
+  ['fCo','fCl','fReq','fMob'].forEach(function(id){$(id).value='';$(id).classList.remove('err')});
+  $('fReg').value='';$('fReg').classList.remove('err');
+  $('fCity').value='الرياض';
+  photoData=null;$('preview').style.display='none';grow($('fReq'));
+  toast('طلب جديد فارغ');
+};
+
+function readForm(){
+  return {
+    co:$('fCo').value.trim(),
+    cl:$('fCl').value.trim(),
+    city:$('fCity').value,
+    reg:$('fReg').value,
+    req:$('fReq').value.trim(),
+    mob:$('fMob').value.trim().replace(/[\s-]/g,'')
+  };
+}
+function validate(d){
+  var ok=true;
+  function mark(id,bad){$(id).classList.toggle('err',bad);if(bad)ok=false}
+  mark('fCl',!d.cl);
+  mark('fReg',!d.reg);
+  mark('fReq',!d.req);
+  var mobOk=/^(05\d{8}|\+?9665\d{8})$/.test(d.mob);
+  mark('fMob',!mobOk);
+  if(!ok)toast('أكمل الحقول المطلوبة (*): العميل، المنطقة، الطلب، ورقم جوال صحيح');
+  return ok;
+}
+function dtStr(ts){
+  var d=new Date(ts||Date.now());
+  var p=function(n){return String(n).padStart(2,'0')};
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' - '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function buildText(d){
+  var L=['استفسار عميل جديد',''];
+  if(d.co)L.push('الشركة: '+d.co);
+  L.push('العميل: '+d.cl);
+  L.push('الجوال: '+d.mob);
+  L.push('المدينة: '+d.city+(d.reg?' - '+d.reg:''));
+  L.push('');
+  L.push('الطلب:');
+  L.push(d.req);
+  L.push('');
+  L.push(dtStr());
+  return L.join('\n');
+}
+
+function wrapText(x,text,maxW){
+  var words=String(text).split(/\s+/),lines=[],cur='';
+  words.forEach(function(w){
+    var t=cur?cur+' '+w:w;
+    if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t;
+  });
+  if(cur)lines.push(cur);
+  return lines;
+}
+function renderCard(d,imgData){
+  return new Promise(function(res){
+    var W=1080,pad=56,navy='#1e3a66';
+    function make(img){
+      var cv=document.createElement('canvas');
+      var x=cv.getContext('2d');
+      var rows=[];
+      if(d.co)rows.push(['الشركة',d.co]);
+      rows.push(['اسم العميل',d.cl]);
+      rows.push(['رقم الجوال',d.mob]);
+      rows.push(['المدينة',d.city+(d.reg?' - '+d.reg:'')]);
+      rows.push(['التاريخ',dtStr()]);
+      x.font='700 40px Tahoma';
+      var reqLines=[];
+      String(d.req).split('\n').forEach(function(p){wrapText(x,p||' ',W-pad*2-40).forEach(function(l){reqLines.push(l)})});
+      var rowH=64,reqH=reqLines.length*56+90;
+      var imgH=0,imgW=0;
+      if(img){imgW=W-pad*2;imgH=Math.round(img.height*(imgW/img.width));var mx=760;if(imgH>mx){imgH=mx;imgW=Math.round(img.width*(imgH/img.height))}}
+      var H=150+rows.length*rowH+reqH+(imgH?imgH+60:0)+110;
+      cv.width=W;cv.height=H;
+      x.fillStyle='#fff';x.fillRect(0,0,W,H);
+      x.fillStyle=navy;x.fillRect(0,0,W,110);
+      x.fillStyle='#fff';x.font='800 46px Tahoma';x.textAlign='center';x.direction='rtl';
+      x.fillText('استفسار عميل جديد',W/2,72);
+      var y=150;
+      x.textAlign='right';x.direction='rtl';
+      rows.forEach(function(r){
+        x.fillStyle=navy;x.font='800 32px Tahoma';
+        x.fillText(r[0]+':',W-pad,y);
+        var lw=x.measureText(r[0]+': ').width;
+        x.fillStyle='#2a3b52';x.font='400 32px Tahoma';
+        x.fillText(r[1],W-pad-lw-8,y);
+        y+=rowH;
+      });
+      y+=10;
+      x.fillStyle=navy;x.font='800 34px Tahoma';x.fillText('الطلب:',W-pad,y);y+=24;
+      x.fillStyle='#f2f5fa';
+      var bh=reqLines.length*56+50;
+      x.beginPath();x.roundRect?x.roundRect(pad,y,W-pad*2,bh,18):x.rect(pad,y,W-pad*2,bh);x.fill();
+      x.fillStyle='#2a3b52';x.font='400 34px Tahoma';
+      var ty=y+58;
+      reqLines.forEach(function(l){x.fillText(l,W-pad-24,ty);ty+=56});
+      y+=bh+40;
+      if(img){x.drawImage(img,(W-imgW)/2,y,imgW,imgH);y+=imgH+30}
+      x.fillStyle='#8a97a8';x.font='400 26px Tahoma';x.textAlign='center';
+      x.fillText('شركة السريع الدولية · استفسارات العملاء',W/2,y+40);
+      cv.toBlob(function(b){res(b)},'image/jpeg',0.92);
+    }
+    if(imgData){var im=new Image();im.onload=function(){make(im)};im.onerror=function(){make(null)};im.src=imgData}
+    else make(null);
+  });
+}
+function download(blob,name){
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name||'inquiry.jpg';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);
+}
+function loadAll(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}}
+function saveAll(a){try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){toast('مساحة التخزين ممتلئة: سُجل الطلب بدون صورة مرفقة')}}
+function updCount(){$('folCount').textContent=loadAll().length}
+
+function register(d,img){
+  var a=loadAll();
+  var thumb=null;
+  if(img){
+    var im=new Image();
+    im.onload=function(){
+      var s=Math.min(1,320/Math.max(im.width,im.height));
+      var cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
+      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+      thumb=cv.toDataURL('image/jpeg',0.6);
+      finish(thumb);
+    };
+    im.onerror=function(){finish(null)};
+    im.src=img;
+  }else finish(null);
+  function finish(t){
+    a.unshift({id:Date.now(),ts:Date.now(),co:d.co,cl:d.cl,city:d.city,reg:d.reg,req:d.req,mob:d.mob,img:t});
+    saveAll(a);updCount();
+  }
+}
+
+$('btnSave').onclick=async function(){
+  var d=readForm();if(!validate(d))return;
+  var b=await renderCard(d,photoData);
+  download(b,'استفسار-'+(d.cl||'عميل')+'.jpg');
+  register(d,photoData);
+  toast('تم حفظ الصورة وتسجيل الطلب ✓');
+};
+$('btnWA').onclick=async function(){
+  var d=readForm();if(!validate(d))return;
+  var b=await renderCard(d,photoData);
+  var f=new File([b],'inquiry.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:'استفسار عميل'});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  download(b,'استفسار-'+(d.cl||'عميل')+'.jpg');
+  window.open('https://wa.me/?text='+encodeURIComponent(buildText(d)),'_blank');
+  toast('الصورة نزلت عندك: أرفقها في محادثة الواتس التي ستفتح');
+};
+$('btnCopyImg').onclick=async function(){
+  var d=readForm();if(!validate(d))return;
+  try{
+    var b=await new Promise(function(r){var cv=document.createElement('canvas');renderCard(d,photoData).then(function(jb){
+      var im=new Image();im.onload=function(){cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);cv.toBlob(r,'image/png')};im.src=URL.createObjectURL(jb);
+    })});
+    await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);
+    toast('تم نسخ الصورة ✓');
+  }catch(e){
+    var b2=await renderCard(d,photoData);download(b2,'استفسار-'+(d.cl||'عميل')+'.jpg');
+    toast('النسخ غير مدعوم هنا: نزلت الصورة بدلًا منه');
+  }
+};
+$('btnCopyTxt').onclick=async function(){
+  var d=readForm();if(!validate(d))return;
+  try{await navigator.clipboard.writeText(buildText(d));toast('تم نسخ النص ✓')}
+  catch(e){
+    var ta=document.createElement('textarea');ta.value=buildText(d);document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('تم نسخ النص ✓')}catch(e2){toast('تعذر النسخ')}
+    ta.remove();
+  }
+};
+
+function renderList(){
+  var a=loadAll(),el=$('list');el.innerHTML='';
+  $('emptyFol').style.display=a.length?'none':'';
+  a.forEach(function(it){
+    var c=document.createElement('div');c.className='card';
+    var nm=document.createElement('div');nm.className='nm';nm.textContent=it.cl+(it.co?' · '+it.co:'');
+    var mt=document.createElement('div');mt.className='mt';mt.textContent=it.city+(it.reg?' - '+it.reg:'')+' · '+it.mob+' · '+dtStr(it.ts);
+    var rq=document.createElement('div');rq.className='rq';rq.textContent=it.req;
+    var acts=document.createElement('div');acts.className='acts';
+    var bWa=document.createElement('button');bWa.className='wa';bWa.textContent='إرسال واتس';
+    bWa.onclick=async function(){
+      var b=await renderCard(it,it.img);
+      var f=new File([b],'inquiry.jpg',{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){
+        try{await navigator.share({files:[f],title:'استفسار عميل'});return}catch(e){if(e&&e.name==='AbortError')return}
+      }
+      download(b,'استفسار-'+(it.cl||'عميل')+'.jpg');
+      window.open('https://wa.me/?text='+encodeURIComponent(buildText(it)),'_blank');
+    };
+    var bTx=document.createElement('button');bTx.textContent='نسخ النص';
+    bTx.onclick=async function(){
+      try{await navigator.clipboard.writeText(buildText(it));toast('تم نسخ النص ✓')}catch(e){toast('تعذر النسخ')}
+    };
+    var bDl=document.createElement('button');bDl.textContent='حفظ الصورة';
+    bDl.onclick=async function(){var b=await renderCard(it,it.img);download(b,'استفسار-'+(it.cl||'عميل')+'.jpg')};
+    var bRm=document.createElement('button');bRm.className='del';bRm.textContent='حذف';
+    bRm.onclick=function(){
+      if(!confirm('حذف هذا الطلب من المتابعة؟'))return;
+      saveAll(loadAll().filter(function(x){return x.id!==it.id}));updCount();renderList();toast('تم الحذف');
+    };
+    acts.appendChild(bWa);acts.appendChild(bTx);acts.appendChild(bDl);acts.appendChild(bRm);
+    c.appendChild(nm);c.appendChild(mt);c.appendChild(rq);
+    if(it.img){var im=document.createElement('img');im.src=it.img;im.style.cssText='width:100%;border-radius:10px;margin-top:10px';c.appendChild(im)}
+    c.appendChild(acts);
+    el.appendChild(c);
+  });
+}
+
+updCount();
+$('fCity').value='الرياض';
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}
+</script>
+</body>
+</html>
