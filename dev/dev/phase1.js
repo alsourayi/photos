@@ -269,6 +269,8 @@ function waShareImage(it,cd,nm,st){
   toast("جاري تجهيز الصورة...");
   fetch(url).then(function(r){if(!r.ok)throw 1;return r.blob()}).then(function(b){
     if(!b.type||b.type.indexOf("image/")!==0)throw 1;
+    return (it&&it.sec==="بلاطات موكيت"&&window.__lab)?window.__lab(b,it).then(function(b2){return b2},function(){return b}):b;
+  }).then(function(b){
     var f=new File([b],cd+".jpg",{type:b.type});
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:text}).catch(function(){})}
     else{waShareText(text+"\nرابط الصورة: "+url)}
@@ -280,6 +282,8 @@ function waShareImageOnly(it,cd){
   toast("جاري تجهيز الصورة...");
   fetch(url).then(function(r){if(!r.ok)throw 1;return r.blob()}).then(function(b){
     if(!b.type||b.type.indexOf("image/")!==0)throw 1;
+    return (it&&it.sec==="بلاطات موكيت"&&window.__lab)?window.__lab(b,it).then(function(b2){return b2},function(){return b}):b;
+  }).then(function(b){
     var f=new File([b],cd+".jpg",{type:b.type});
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){})}
     else{var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=cd+".jpg";document.body.appendChild(a);a.click();a.remove();toast("المشاركة المباشرة غير متاحة هنا، نزّلت الصورة — ابعتها من الاستوديو")}
