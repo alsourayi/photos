@@ -401,7 +401,8 @@ function renderList(){
 
 updCount();
 $('fCity').value='الرياض';
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}
+if("serviceWorker" in navigator){try{navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}catch(e){}}
+if(window.caches&&caches.keys){try{caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})}).catch(function(){})}catch(e){}}
 </script>
 </body>
 </html>
