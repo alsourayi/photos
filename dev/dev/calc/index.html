@@ -463,7 +463,7 @@ $('cxPhotoDel').onclick=function(){try{localStorage.removeItem('calc_photo')}cat
 
 /* ---------- حصر الكميات PDF ---------- */
 var AR9='٠١٢٣٤٥٦٧٨٩';
-function arD(s){return String(s).replace(/[0-9]/g,function(d){return AR9[+d]}).replace(/\./g,'٫')}
+function arD(s){return String(s)}
 function arN(n){return arD((+n).toFixed(2))}
 var MONS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function arToday(){var d=new Date();return arD(d.getDate())+' '+MONS[d.getMonth()]+' '+arD(d.getFullYear())}
@@ -508,7 +508,7 @@ function hasrUnits(wp,photo,notes){
     +'<table style="width:100%;border-collapse:collapse;margin-bottom:12px">'+dRow('العميل',st.client||'—')+dRow('نوع المستند','حصر كميات (بدون أسعار)')+dRow('التاريخ',arToday())+'</table>'
     +ph
     +'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin:14px 0 6px">ملخص مساحات بلاطات الموكيت</div>'
-    +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'٪ م²</th></tr></thead><tbody>'+srows+'</tbody></table>'
+    +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th></tr></thead><tbody>'+srows+'</tbody></table>'
     +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.</div>'
     +'</div>',kind:'blk',tid:'cov'});
   var gm=furGrandNorm();var ks=Object.keys(gm);
@@ -523,7 +523,7 @@ function hasrUnits(wp,photo,notes){
     var tid='fl'+fi;
     U.push({h:'<div style="background:#13294b;color:#fff;font-size:15px;font-weight:800;padding:8px 12px">'+escH(f.n)+'</div>',kind:'bar',tid:tid});
     var gc='<colgroup><col style="width:17%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:15.5%"><col style="width:16.5%"><col style="width:30%"></colgroup>';
-    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+gc+'<thead><tr><th style="'+TH+'">الغرفة</th><th style="'+TH+'">الطول (م)</th><th style="'+TH+'">العرض (م)</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'٪ م²</th><th style="'+TH+'">الأثاث</th></tr></thead></table>',kind:'thead',tid:tid});
+    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+gc+'<thead><tr><th style="'+TH+'">الغرفة</th><th style="'+TH+'">الطول (م)</th><th style="'+TH+'">العرض (م)</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th><th style="'+TH+'">الأثاث</th></tr></thead></table>',kind:'thead',tid:tid});
     f.rooms.forEach(function(r,i){
       var nm='<td style="'+TD+';font-weight:700;color:#13294b">'+escH(r.n||('غرفة '+(i+1)))+'</td>';
       var fm={};var fo=[];(r.fur||[]).forEach(function(x){var k=normDesk(x.i);if(!k)return;if(!(k in fm))fo.push(k);fm[k]=(fm[k]||0)+(x.c||0)});
@@ -538,7 +538,7 @@ function hasrUnits(wp,photo,notes){
   });
   var N=[];
   N.push('المساحات المذكورة في هذا المستند هي مساحات بلاط الموكيت المطلوبة لكل غرفة ولكل دور.');
-  N.push('الأبعاد بالمتر والمساحة = الطول × العرض، والهالك '+arD(wp)+'٪ يُحسب على مساحة كل غرفة، والإجمالي مجموع الغرف.');
+  N.push('الأبعاد بالمتر والمساحة = الطول × العرض، والهالك '+arD(wp)+'% يُحسب على مساحة كل غرفة، والإجمالي مجموع الغرف.');
   st.floors.forEach(function(f){f.rooms.forEach(function(r){if(r.nc)N.push(escH(r.n||'غرفة')+': لا يوجد موكيت، والمذكور أثاث فقط، ولذلك لا تدخل مساحته في الحساب.')})});
   String(notes||'').split('\n').forEach(function(sn){sn=sn.trim();if(sn)N.push(escH(sn))});
   N.push('الكميات تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسعير.');
