@@ -247,7 +247,7 @@ function waCaption(o){
   var pl=(window.prLines?window.prLines((it&&it.name)||nm||"",8):[])||[];
   if(pl.length){pl.forEach(function(r){lines.push((r.d?r.d+" : ":"")+r.t)})}
   else{var pr=window.prLine?window.prLine((it&&it.name)||nm||""):"";if(pr)lines.push("السعر: "+pr)}
-  if(st!=null)lines.push("الكمية: "+st);
+  if(st!=null){var ql=qtyLines((it&&it.name)||nm||"");if(ql&&ql.order.length>1)lines.push("الكمية: "+st+" ("+ql.parts.join(" · ")+")");else lines.push("الكمية: "+st)}
   var rem=null;
   try{var G=AG("G");var pc=pcodeOf((it&&it.name)||nm||"");var ML=(G&&G.monthL)||[];var hit=false,tq=0,td=0;
     ML.forEach(function(e){if(e&&e.k===pc&&typeof e.d==="number"){hit=true;tq+=(+e.q||0);td+=(+e.d||0)}});
@@ -306,6 +306,15 @@ function stockOf(name){
   var q=0;rows.forEach(function(r){q+=(+r[2]||0)});
   return q;
 }
+function pdescL(d){d=String(d||"");var m=d.match(/(\d+)\s*باب/);if(m)return m[1]+" أبواب";m=d.match(/(\d{2,3})\s*[*xX×]\s*\d{2,3}/);if(m)return m[0];m=d.match(/(\d+)\s*كرسي/);if(m)return m[1]+" كراسي";m=d.match(/(\d{2,3})\s*(?:سم|cm)/i);if(m)return m[1];m=d.match(/(?<!\d)(100|120|140|160|180|200|220|240)(?!\d)/);return m?m[1]:""}
+function qtyLines(name){
+  var rows=rowsForN(name);if(!rows||!rows.length)return null;
+  var g={},order=[];
+  rows.forEach(function(r){var k=pdescL(r[1]);if(!(k in g)){g[k]=0;order.push(k)}g[k]+=(+r[2]||0)});
+  order.sort(function(a,b){if(a==="")return 1;if(b==="")return -1;var na=parseInt(a)||0,nb=parseInt(b)||0;if(nb!==na)return nb-na;return a<b?-1:1});
+  var tot=0;order.forEach(function(k){tot+=g[k]});
+  return {total:tot,order:order,map:g,parts:order.map(function(k){return (k?k+": ":"")+g[k]})};
+}
 function buildPanel(){
   if(panel)return;
   panel=document.createElement("div");panel.id="p1card";
@@ -328,7 +337,8 @@ function fillPanel(it){
   var sub=document.createElement("div");sub.className="p1c-sub";
   sub.textContent=(it.sec||"")+" / "+(it.cat||"");
   var st=stockOf(name);
-  if(st!=null){var chip=document.createElement("i");chip.className="p1c-stock "+(st>0?"ok":"no");chip.textContent=st>0?("متوفر ("+st+")"):"غير متوفر";sub.appendChild(chip)}
+  if(st!=null){var chip=document.createElement("i");chip.className="p1c-stock "+(st>0?"ok":"no");chip.textContent=st>0?("متوفر ("+st+")"):"غير متوفر";sub.appendChild(chip);
+  var ql2=qtyLines(name);if(ql2&&ql2.order.length>1){var qd=document.createElement("div");qd.style.cssText="width:100%;font-size:12px;font-weight:700;color:#6b6657;margin-top:2px";qd.textContent="حسب المقاس: "+ql2.parts.join(" · ");sub.appendChild(qd)}}
   panel.appendChild(sub);
   var pl=(window.prLines?window.prLines(name,6):[])||[];
   if(pl.length){var ul=document.createElement("div");ul.className="p1c-specs";
