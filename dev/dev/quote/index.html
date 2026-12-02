@@ -313,6 +313,7 @@ function nextNo(iso){
 const sample={no:"",date:"",valid:7,rep:"",client:{name:"",org:"",phone:"",city:"جدة",del:"pct"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
 let S=store.get(KEY)||structuredClone(sample);
 S={area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",...S};
+if(!S.terms)S.terms=DEFAULT_TERMS;
 S.items.forEach(i=>{if(!i.unit)i.unit="قطعة"});
 /* التاريخ يتحدث تلقائيًا لتاريخ اليوم عند فتح الرابط، ورقم العرض يتبعه */
 {const t=todayISO();if(S.date!==t){S.date=t;
