@@ -205,6 +205,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #calcSec .cx-photo img{max-width:110px;max-height:110px;border:1px solid var(--line);border-radius:8px}
 #calcSec .cx-nc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin:2px 0}
 #calcSec .cx-notes{width:100%;min-height:56px;padding:8px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;resize:vertical;background:var(--field);color:var(--ink);box-sizing:border-box}
+#calcSec .cx-mode{display:flex;gap:8px;margin:6px 0 2px}
+#calcSec .cx-modeb{flex:1;font-size:13px}
+#calcSec .cx-modeb.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#calcSec .cx-furp{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+#calcSec .cx-furp span{flex:1;font-size:12.5px;color:var(--ink)}
+#calcSec .cx-furp input{width:100px;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:13px;text-align:center}
 #calcSec .cx-btns{flex-wrap:wrap}
 #calcSec .cx-delf{background:none;border:0;color:#a33;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;align-self:flex-start}
 .cwrap{max-width:720px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:14px}
@@ -244,6 +250,17 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="cx-tot" id="cxTFR" hidden><span>إجمالي الأثاث</span><b id="cxTF"></b></div>
       <div class="cx-tot"><span class="cx-wst">نسبة الهدر <input id="cxW" type="number" inputmode="decimal" step="any" min="0" value="10"> % = <b id="cxWA">0</b> م²</span></div>
       <div class="cx-tot cx-big"><span>المساحة المطلوبة</span><b id="cxF">0 م²</b></div>
+      <div class="cx-hdr2">نوع المستند</div>
+      <div class="cx-mode">
+        <button class="btn cx-modeb" id="cxModeQ" type="button">حصر كميات (بدون أسعار)</button>
+        <button class="btn cx-modeb" id="cxModeP" type="button">عرض سعر</button>
+      </div>
+      <div id="cxPriceBox" hidden>
+        <label class="f">نوع بلاط الموكيت<input id="cxTileT" autocomplete="off" placeholder="مثال: لون 742"></label>
+        <label class="f">سعر المتر المربع للبلاط<input id="cxTileP" type="number" inputmode="decimal" step="any" min="0" placeholder="مثال: 85"></label>
+        <div class="cx-hdr2">أسعار الأثاث (سعر الوحدة)</div>
+        <div id="cxFurP"></div>
+      </div>
       <div class="cx-hdr2">📄 بيانات مستند حصر الكميات (اختياري)</div>
       <label class="f">اسم العميل<input id="cxClient" autocomplete="off" placeholder="مثال: شركة علو الخير للتطوير العقاري"></label>
       <div class="cx-photo">
@@ -354,6 +371,7 @@ function render(){
   $('cxWA').textContent=fmt(w);
   $('cxF').textContent=fmt(t+w)+' م²';
   $('cxClr').hidden=!roomCount();
+  if(qMode==='p')renderFurP();
 }
 $('cxAdd').onclick=function(){
   var nc=$('cxNC').checked;
@@ -461,6 +479,38 @@ $('cxPhoto').onchange=function(){
 };
 $('cxPhotoDel').onclick=function(){try{localStorage.removeItem('calc_photo')}catch(e){}showPhoto(null)};
 
+/* ---------- وضع عرض السعر ---------- */
+var qMode='q';try{qMode=localStorage.getItem('calc_mode')||'q'}catch(e){}
+var furP={};try{furP=JSON.parse(localStorage.getItem('calc_furp')||'{}')}catch(e){}
+function renderFurP(){
+  var box=$('cxFurP');if(!box)return;
+  var ks=Object.keys(furGrandNorm());box.innerHTML='';
+  if(!ks.length){box.innerHTML='<div style="color:var(--muted);font-size:12.5px;padding:4px 0">أضف أثاثاً للغرف أولاً لتظهر بنود التسعير هنا.</div>';return}
+  ks.forEach(function(k){
+    var d=document.createElement('div');d.className='cx-furp';
+    var sp=document.createElement('span');sp.textContent=k;d.appendChild(sp);
+    var inp=document.createElement('input');inp.type='number';inp.inputMode='decimal';inp.step='any';inp.min='0';inp.placeholder='0';
+    inp.value=furP[k]||'';
+    inp.addEventListener('input',function(){furP[k]=this.value;try{localStorage.setItem('calc_furp',JSON.stringify(furP))}catch(e){}});
+    d.appendChild(inp);box.appendChild(d);
+  });
+}
+function setMode(m){
+  qMode=(m==='p')?'p':'q';try{localStorage.setItem('calc_mode',qMode)}catch(e){}
+  $('cxModeQ').classList.toggle('on',qMode==='q');
+  $('cxModeP').classList.toggle('on',qMode==='p');
+  $('cxPriceBox').hidden=(qMode!=='p');
+  $('cxHasr').textContent=qMode==='p'?'📄 عرض سعر PDF':'📄 حصر كميات PDF';
+  if(qMode==='p')renderFurP();
+}
+$('cxModeQ').onclick=function(){setMode('q')};
+$('cxModeP').onclick=function(){setMode('p')};
+try{$('cxTileT').value=localStorage.getItem('calc_tile_t')||''}catch(e){}
+try{$('cxTileP').value=localStorage.getItem('calc_tile_p')||''}catch(e){}
+$('cxTileT').addEventListener('input',function(){try{localStorage.setItem('calc_tile_t',this.value)}catch(e){}});
+$('cxTileP').addEventListener('input',function(){try{localStorage.setItem('calc_tile_p',this.value)}catch(e){}});
+setMode(qMode);
+
 /* ---------- حصر الكميات PDF ---------- */
 var AR9='٠١٢٣٤٥٦٧٨٩';
 function arD(s){return String(s)}
@@ -489,34 +539,54 @@ var HFONT='font-family:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif';
 function hwrap(inner){return '<div style="width:794px;height:1123px;background:#fff;direction:rtl;padding:'+HPAD+'px 48px;box-sizing:border-box;'+HFONT+';color:#1a1a1a;overflow:hidden;position:relative">'+inner+'</div>'}
 function isTbl(k){return k==='thead'||k==='row'}
 function noGap(a,b){return a.tid===b.tid&&((isTbl(a.kind)&&isTbl(b.kind))||(a.kind==='nt'&&b.kind==='nt')||(a.kind==='bar'&&b.kind==='thead')||a.kind==='ttl')}
-function hasrUnits(wp,photo,notes){
+function mon(n){var v=(+n);if(!isFinite(v))return '—';return v.toFixed(2)}
+function hasrUnits(wp,photo,notes,q){
+  q=q||{};
   var U=[];
   var TH='border:1px solid #c9d4e0;padding:8px 6px;font-size:12.5px;text-align:center;background:#eef2f7;color:#13294b;font-weight:700';
   var TD='border:1px solid #c9d4e0;padding:7px 6px;font-size:12.5px;text-align:center;vertical-align:middle';
   function dRow(l,v){return '<tr><td style="width:34%;border:1px solid #c9d4e0;padding:9px;font-size:13.5px;text-align:center;background:#eef2f7;color:#13294b;font-weight:800">'+l+'</td><td style="border:1px solid #c9d4e0;padding:9px;font-size:13.5px;text-align:center">'+escH(v)+'</td></tr>'}
+  var tileP=q.p?(parseFloat(q.tileP)||0):0;
+  var carpetGrand=0;
   var srows=st.floors.filter(function(f){return f.rooms.length}).map(function(f){
-    var a=fTotal(f);
-    return '<tr><td style="'+TD+'">'+escH(f.n)+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(a*(1+wp/100))+'</td></tr>';
+    var a=fTotal(f);var aw=a*(1+wp/100);
+    if(q.p){var lt=aw*tileP;carpetGrand+=lt;
+      return '<tr><td style="'+TD+'">'+escH(f.n)+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(aw)+'</td><td style="'+TD+'">'+mon(lt)+'</td></tr>'}
+    return '<tr><td style="'+TD+'">'+escH(f.n)+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(aw)+'</td></tr>';
   }).join('');
-  var ta=total();
-  srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(ta*(1+wp/100))+'</td></tr>';
+  var ta=total();var taw=ta*(1+wp/100);
+  if(q.p)srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td><td style="'+TD+'">'+mon(carpetGrand)+'</td></tr>';
+  else srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td></tr>';
   var ph=photo?'<div style="text-align:center;margin:4px 0 2px"><img src="'+photo+'" style="max-width:40%;max-height:280px;border:1px solid #bbb;padding:4px;background:#fff"></div>':'';
   U.push({h:'<div>'
     +'<div style="display:flex;justify-content:space-between;align-items:flex-start"><img src="'+LOGO_HASR+'" style="width:150px"><div style="font-size:12px;color:#666;padding-top:8px">جدول حصر الكميات</div></div>'
     +'<div style="height:3px;background:#c21d38;margin:8px 0 18px"></div>'
-    +'<div style="text-align:center;font-size:21px;font-weight:800;color:#13294b;margin-bottom:14px">حصر كميات الأثاث والموكيت</div>'
-    +'<table style="width:100%;border-collapse:collapse;margin-bottom:12px">'+dRow('العميل',st.client||'—')+dRow('نوع المستند','حصر كميات (بدون أسعار)')+dRow('التاريخ',arToday())+'</table>'
+    +'<div style="text-align:center;font-size:21px;font-weight:800;color:#13294b;margin-bottom:14px">'+(q.p?'عرض سعر الأثاث والموكيت':'حصر كميات الأثاث والموكيت')+'</div>'
+    +'<table style="width:100%;border-collapse:collapse;margin-bottom:12px">'+dRow('العميل',st.client||'—')+dRow('نوع المستند',q.p?'عرض سعر':'حصر كميات (بدون أسعار)')+dRow('التاريخ',arToday())+(q.p&&q.tileT?dRow('نوع بلاط الموكيت',q.tileT):'')+'</table>'
     +ph
     +'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin:14px 0 6px">ملخص مساحات بلاطات الموكيت</div>'
-    +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th></tr></thead><tbody>'+srows+'</tbody></table>'
-    +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.</div>'
+    +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th>'+(q.p?'<th style="'+TH+'">إجمالي الموكيت</th>':'')+'</tr></thead><tbody>'+srows+'</tbody></table>'
+    +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.'+(q.p&&tileP?' سعر المتر: '+mon(tileP)+'، ويُحسب الإجمالي على المساحة مع الهالك.':'')+'</div>'
     +'</div>',kind:'blk',tid:'cov'});
   var gm=furGrandNorm();var ks=Object.keys(gm);
+  var furGrand=0;
   if(ks.length){
     U.push({h:'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin-bottom:8px">إجمالي الأثاث</div>',kind:'ttl',tid:'fur'});
-    var fc='<colgroup><col style="width:78%"><col style="width:22%"></colgroup>';
-    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+fc+'<thead><tr><th style="'+TH+'">البند</th><th style="'+TH+'">العدد</th></tr></thead></table>',kind:'thead',tid:'fur'});
-    ks.forEach(function(k){U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody><tr><td style="'+TD+';text-align:right">'+escH(k)+'</td><td style="'+TD+'">'+arD(gm[k])+'</td></tr></tbody></table>',kind:'row',tid:'fur'})});
+    var fc=q.p?'<colgroup><col style="width:52%"><col style="width:14%"><col style="width:16%"><col style="width:18%"></colgroup>':'<colgroup><col style="width:78%"><col style="width:22%"></colgroup>';
+    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+fc+'<thead><tr><th style="'+TH+'">البند</th><th style="'+TH+'">العدد</th>'+(q.p?'<th style="'+TH+'">سعر الوحدة</th><th style="'+TH+'">الإجمالي</th>':'')+'</tr></thead></table>',kind:'thead',tid:'fur'});
+    ks.forEach(function(k){
+      if(!q.p){U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody><tr><td style="'+TD+';text-align:right">'+escH(k)+'</td><td style="'+TD+'">'+arD(gm[k])+'</td></tr></tbody></table>',kind:'row',tid:'fur'});return}
+      var pr=parseFloat((q.furP||{})[k]);var has=!isNaN(pr)&&pr>0;var lt=has?gm[k]*pr:0;if(has)furGrand+=lt;
+      U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody><tr><td style="'+TD+';text-align:right">'+escH(k)+'</td><td style="'+TD+'">'+arD(gm[k])+'</td><td style="'+TD+'">'+(has?mon(pr):'—')+'</td><td style="'+TD+'">'+(has?mon(lt):'—')+'</td></tr></tbody></table>',kind:'row',tid:'fur'});
+    });
+    if(q.p){
+      U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody><tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td colspan="3" style="'+TD+'">إجمالي الأثاث</td><td style="'+TD+'">'+mon(furGrand)+'</td></tr></tbody></table>',kind:'row',tid:'fur'});
+      U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody>'
+        +'<tr style="font-weight:700;color:#13294b"><td colspan="3" style="'+TD+';text-align:right">إجمالي الموكيت'+(q.tileT?' ('+escH(q.tileT)+')':'')+'</td><td style="'+TD+'">'+mon(carpetGrand)+'</td></tr>'
+        +'<tr style="font-weight:700;color:#13294b"><td colspan="3" style="'+TD+';text-align:right">إجمالي الأثاث</td><td style="'+TD+'">'+mon(furGrand)+'</td></tr>'
+        +'<tr style="background:#13294b;color:#fff;font-weight:800"><td colspan="3" style="'+TD+'">الإجمالي العام</td><td style="'+TD+'">'+mon(carpetGrand+furGrand)+'</td></tr>'
+        +'</tbody></table>',kind:'row',tid:'fur'});
+    }
   }
   st.floors.forEach(function(f,fi){
     if(!f.rooms.length)return;
@@ -541,7 +611,7 @@ function hasrUnits(wp,photo,notes){
   N.push('الأبعاد بالمتر والمساحة = الطول × العرض، والهالك '+arD(wp)+'% يُحسب على مساحة كل غرفة، والإجمالي مجموع الغرف.');
   st.floors.forEach(function(f){f.rooms.forEach(function(r){if(r.nc)N.push(escH(r.n||'غرفة')+': لا يوجد موكيت، والمذكور أثاث فقط، ولذلك لا تدخل مساحته في الحساب.')})});
   String(notes||'').split('\n').forEach(function(sn){sn=sn.trim();if(sn)N.push(escH(sn))});
-  N.push('الكميات تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسعير.');
+  N.push(q.p?'الكميات والأسعار تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسليم.':'الكميات تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسعير.');
   U.push({h:'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin-bottom:8px">الافتراضات والملاحظات</div>',kind:'ttl',tid:'nt'});
   N.forEach(function(t,i){U.push({h:'<div style="font-size:12.5px;line-height:1.9;margin-bottom:6px">'+arD(i+1)+'. '+t+'</div>',kind:'nt',tid:'nt'})});
   return U;
@@ -550,7 +620,12 @@ async function buildHasrPdf(){
   var wp=num($('cxW').value)||0;if(wp<0)wp=0;
   var photo='';try{photo=localStorage.getItem('calc_photo')||''}catch(e){}
   var notes='';try{notes=localStorage.getItem('calc_notes')||''}catch(e){}
-  var U=hasrUnits(wp,photo,notes);
+  var q={p:false,tileT:'',tileP:0,furP:{}};
+  try{q.p=(localStorage.getItem('calc_mode')==='p')}catch(e){}
+  try{q.tileT=localStorage.getItem('calc_tile_t')||''}catch(e){}
+  try{q.tileP=parseFloat(localStorage.getItem('calc_tile_p'))||0}catch(e){}
+  try{q.furP=JSON.parse(localStorage.getItem('calc_furp')||'{}')}catch(e){}
+  var U=hasrUnits(wp,photo,notes,q);
   var host=document.createElement('div');
   host.style.cssText='position:fixed;top:0;left:-20000px;width:698px;direction:rtl;pointer-events:none;z-index:-1;'+HFONT;
   document.body.appendChild(host);
@@ -601,7 +676,7 @@ $('cxHasr').onclick=async function(){
   toast('جارٍ تجهيز ملف حصر الكميات…');
   try{
     var pdf=await buildHasrPdf();
-    var nm=('حصر كميات'+(st.client?(' - '+st.client):'')+'.pdf').replace(/[\\/:*?"<>|]+/g,' ');
+    var nm=(((localStorage.getItem('calc_mode')==='p')?'عرض سعر':'حصر كميات')+(st.client?(' - '+st.client):'')+'.pdf').replace(/[\\/:*?"<>|]+/g,' ');
     var blob=pdf.output('blob');
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
