@@ -1,7 +1,7 @@
 (function(){
 const SRC=(document.currentScript&&document.currentScript.src)||"";
 const PAGE=SRC.replace(/quote\.js.*$/,"quote/index.html?v=12");
-const CPAGE=SRC.replace(/quote\.js.*$/,"calc/index.html?v=1");
+const CPAGE=SRC.replace(/quote\.js.*$/,"calc/index.html?v=2");
 const $$=id=>document.getElementById(id);
 document.body.insertAdjacentHTML("beforeend",'<div id="qov" hidden style="position:fixed;inset:0;z-index:60;background:#fff"><iframe id="qfr" title="عرض سعر" style="border:0;width:100%;height:100%;display:block"></iframe></div><div id="cov" hidden style="position:fixed;inset:0;z-index:60;background:#fff"><iframe id="cfr" title="حاسبة المساحات" style="border:0;width:100%;height:100%;display:block"></iframe></div>');
 const AD={"٠":0,"١":1,"٢":2,"٣":3,"٤":4,"٥":5,"٦":6,"٧":7,"٨":8,"٩":9,"۰":0,"۱":1,"۲":2,"۳":3,"۴":4,"۵":5,"۶":6,"۷":7,"۸":8,"۹":9};
