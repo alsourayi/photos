@@ -199,6 +199,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #calcSec .cx-fadd .fi{flex:2;min-width:0}
 #calcSec .cx-fadd .fc{flex:1;min-width:0}
 #calcSec .cx-fadd button{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+#calcSec .cx-pfl{font-size:12.5px;color:var(--navy);font-weight:700;margin:6px 0 -6px}
 #calcSec .cx-delf{background:none;border:0;color:#a33;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;align-self:flex-start}
 .cwrap{max-width:720px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:14px}
 </style>
@@ -217,6 +218,13 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="cx-row">
         <div><label class="f">الطول (متر)<input id="cxLn" type="number" inputmode="decimal" step="any" min="0"></label></div>
         <div><label class="f">العرض (متر)<input id="cxWd" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      </div>
+      <div class="cx-pfl">أثاث الغرفة (اختياري) — يُسجَّل هنا مع الغرفة مباشرة:</div>
+      <div class="cx-fwrap" id="cxPF" hidden></div>
+      <div class="cx-fadd">
+        <input class="fi" id="cxPFi" placeholder="الأثاث: مثال مكتب" autocomplete="off">
+        <input class="fc" id="cxPFc" type="number" inputmode="numeric" min="1" placeholder="العدد">
+        <button type="button" id="cxPFb">➕ أضف الأثاث</button>
       </div>
       <button class="add" id="cxAdd" type="button">➕ إضافة الغرفة للدور الحالي</button>
       <div id="cxList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -273,7 +281,7 @@ function render(){
   $('cxDelF').hidden=st.floors.length<2;
   var cur=st.floors[st.active];
   var list=$('cxList');list.innerHTML='';
-  if(!cur.rooms.length){list.innerHTML='<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:4px">لا توجد غرف في هذا الدور</div>'}
+  if(!cur.rooms.length){list.innerHTML='<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:4px">لا توجد غرف في هذا الدور — أدخل الغرفة والأثاث بالأعلى ثم اضغط «إضافة الغرفة»</div>'}
   cur.rooms.forEach(function(r,i){
     var d=document.createElement('div');d.className='cx-room';
     d.style.flexDirection='column';d.style.alignItems='stretch';
@@ -324,10 +332,30 @@ function render(){
 $('cxAdd').onclick=function(){
   var l=num($('cxLn').value),w=num($('cxWd').value);
   if(!(l>0&&w>0)){$('cxLn').focus();return}
-  st.floors[st.active].rooms.push({n:$('cxNm').value.trim(),l:l,w:w,fur:[]});
+  st.floors[st.active].rooms.push({n:$('cxNm').value.trim(),l:l,w:w,fur:pendingFur});
+  pendingFur=[];renderPF();
   $('cxNm').value='';$('cxLn').value='';$('cxWd').value='';$('cxNm').focus();
   save();render();
 };
+var pendingFur=[];
+function renderPF(){
+  var w=$('cxPF');w.innerHTML='';w.hidden=!pendingFur.length;
+  pendingFur.forEach(function(x,j){
+    var c=document.createElement('span');c.className='cx-fchip';
+    c.appendChild(document.createTextNode((x.c||0)+' '+(x.i||'')));
+    var xb=document.createElement('b');xb.textContent='✕';xb.title='حذف';
+    xb.onclick=function(){pendingFur.splice(j,1);renderPF()};
+    c.appendChild(xb);w.appendChild(c);
+  });
+}
+$('cxPFb').onclick=function(){
+  var it=$('cxPFi').value.trim(),ct=Math.round(num($('cxPFc').value));
+  if(!it||!(ct>0)){$('cxPFi').focus();return}
+  pendingFur.push({i:it,c:ct});
+  $('cxPFi').value='';$('cxPFc').value='';$('cxPFi').focus();
+  renderPF();
+};
+$('cxPFc').addEventListener('keydown',function(e){if(e.key==='Enter')$('cxPFb').click()});
 $('cxDelF').onclick=function(){
   var cur=st.floors[st.active];
   if(!confirm('حذف '+cur.n+' وكل غرفه ('+cur.rooms.length+')؟'))return;
