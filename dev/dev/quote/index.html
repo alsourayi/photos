@@ -228,6 +228,43 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <button class="add" id="addItem" type="button" style="color:var(--muted)">+ إضافة بند يدوي</button>
     </section>
 
+    <style>
+#calcSec .cx-row{display:flex;gap:8px}#calcSec .cx-row>div{flex:1}
+#calcSec label.f{font-size:12px}
+#calcSec input{background:var(--field)}
+#calcSec .cx-room{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+#calcSec .cx-room .i{flex:1;min-width:0}
+#calcSec .cx-room .n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#calcSec .cx-room .d{font-size:11.5px;color:var(--muted);direction:ltr;text-align:right}
+#calcSec .cx-room .a{font-weight:700;font-size:13px;white-space:nowrap}
+#calcSec .cx-del{border:0;background:#f3e7e7;color:#a33;width:30px;height:30px;border-radius:8px;cursor:pointer;flex:none}
+#calcSec .cx-tot{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+#calcSec .cx-big{border-top:2px solid var(--navy);padding-top:8px;font-weight:700}
+#calcSec .cx-big b{color:var(--navy);font-size:16px}
+#calcSec .cx-wst{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+#calcSec .cx-wst input{width:64px;padding:6px;text-align:center}
+#calcSec .cx-btns{display:flex;gap:8px}
+#calcSec .cx-btns .btn{flex:1;justify-content:center;text-align:center}
+    </style>
+    <section class="sec" id="calcSec">
+      <h2>📐 حاسبة المساحات (غرف)</h2>
+      <label class="f">اسم الغرفة (اختياري)<input id="cxNm" autocomplete="off" placeholder="مثال: غرفة الاجتماعات"></label>
+      <div class="cx-row">
+        <div><label class="f">الطول (متر)<input id="cxLn" type="number" inputmode="decimal" step="any" min="0"></label></div>
+        <div><label class="f">العرض (متر)<input id="cxWd" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      </div>
+      <button class="add" id="cxAdd" type="button">➕ إضافة الغرفة</button>
+      <div id="cxList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="cx-tot"><span>إجمالي المساحة</span><b id="cxT">0 م²</b></div>
+      <div class="cx-tot"><span class="cx-wst">نسبة الهدر <input id="cxW" type="number" inputmode="decimal" step="any" min="0" value="10"> % = <b id="cxWA">0</b> م²</span></div>
+      <div class="cx-tot cx-big"><span>المساحة المطلوبة</span><b id="cxF">0 م²</b></div>
+      <div class="cx-btns">
+        <button class="btn primary" id="cxUse" type="button">⤵ إضافة بند بالمساحة (م²)</button>
+        <button class="btn" id="cxShare" type="button">💬 مشاركة واتساب</button>
+      </div>
+      <button class="add" id="cxClr" type="button" style="color:var(--muted);border-style:solid;border-width:1px" hidden>مسح كل الغرف</button>
+    </section>
+
     <section class="sec">
       <h2>التوصيل والتركيب</h2>
       <div class="grid2">
@@ -732,6 +769,64 @@ function renderOv(){
 }
 bSave.onclick=()=>{saveDraft()};
 bList.onclick=()=>{renderOv();ov.style.display="flex"};
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var rooms=[];try{rooms=JSON.parse(localStorage.getItem("calc_rooms")||"[]")}catch(e){rooms=[]}
+function save(){try{localStorage.setItem("calc_rooms",JSON.stringify(rooms))}catch(e){}}
+function num(v){var n=parseFloat(String(v==null?"":v).replace(/[\u0660-\u0669]/g,function(d){return "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d)}).replace(",","."));return isNaN(n)?0:n}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString("en-US")}
+function total(){var t=0;rooms.forEach(function(r){t+=r.l*r.w});return t}
+function render(){
+  var list=$("cxList");list.innerHTML="";
+  if(!rooms.length){list.innerHTML='<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:4px">لا توجد غرف بعد</div>';$("cxClr").hidden=true}
+  else{$("cxClr").hidden=false;rooms.forEach(function(r,i){
+    var d=document.createElement("div");d.className="cx-room";
+    d.innerHTML='<div class="i"><div class="n"></div><div class="d">'+fmt(r.l)+' × '+fmt(r.w)+' م</div></div><div class="a">'+fmt(r.l*r.w)+' م²</div><button class="cx-del" type="button" aria-label="حذف">✕</button>';
+    d.querySelector(".n").textContent=r.n||("غرفة "+(i+1));
+    d.querySelector(".cx-del").onclick=function(){rooms.splice(i,1);save();render()};
+    list.appendChild(d);
+  })}
+  var t=total(),wp=num($("cxW").value);if(wp<0)wp=0;
+  var w=t*wp/100;
+  $("cxT").textContent=fmt(t)+" م²";
+  $("cxWA").textContent=fmt(w);
+  $("cxF").textContent=fmt(t+w)+" م²";
+}
+$("cxAdd").onclick=function(){
+  var l=num($("cxLn").value),w=num($("cxWd").value);
+  if(!(l>0&&w>0)){$("cxLn").focus();return}
+  rooms.push({n:$("cxNm").value.trim(),l:l,w:w});
+  $("cxNm").value="";$("cxLn").value="";$("cxWd").value="";$("cxNm").focus();
+  save();render();
+};
+["cxLn","cxWd"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter")$("cxAdd").click()})});
+$("cxNm").addEventListener("keydown",function(e){if(e.key==="Enter")$("cxLn").focus()});
+$("cxW").addEventListener("input",function(){try{localStorage.setItem("calc_waste",$("cxW").value)}catch(e){}render()});
+$("cxClr").onclick=function(){if(confirm("مسح كل الغرف؟")){rooms=[];save();render()}};
+$("cxUse").onclick=function(){
+  var t=total(),wp=num($("cxW").value)||0,f=t*(1+wp/100);
+  if(!(f>0)){alert("أضف غرفة واحدة على الأقل");return}
+  var it={desc:"أرضيات / بورسلين (حساب مساحات "+rooms.length+" غرفة، هدر "+wp+"%)",model:"",size:"",color:"",unit:"م²",qty:Math.round(f*100)/100,price:0};
+  if(typeof addItemObj==="function"){addItemObj(it)}else{S.items.push(it);renderItems();update()}
+  if(typeof toast==="function")toast("أُضيف بند المساحة: "+fmt(f)+" م²");
+};
+$("cxShare").onclick=function(){
+  if(!rooms.length){alert("أضف غرفة واحدة على الأقل");return}
+  var t=total(),wp=num($("cxW").value)||0,w=t*wp/100;
+  var L=["📐 حساب مساحات الأرضيات",""];
+  rooms.forEach(function(r,i){L.push((r.n||("غرفة "+(i+1)))+": "+fmt(r.l)+" × "+fmt(r.w)+" = "+fmt(r.l*r.w)+" م²")});
+  L.push("","إجمالي المساحة: "+fmt(t)+" م²","الهدر "+wp+"%: "+fmt(w)+" م²","المساحة المطلوبة: "+fmt(t+w)+" م²");
+  var text=L.join("\n");
+  if(navigator.share){navigator.share({text:text}).catch(function(){})}
+  else{window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}
+};
+var sv=null;try{sv=localStorage.getItem("calc_waste")}catch(e){}
+if(sv!=null&&sv!=="")$("cxW").value=sv;
+render();
 })();
 </script>
 </body>
