@@ -518,7 +518,8 @@ function hasrFloorPage(f,wp,fs){
   var TD='border:1px solid #c9d4e0;padding:'+(7*fs)+'px '+(6*fs)+'px;font-size:'+(12.5*fs)+'px;text-align:center;vertical-align:middle';
   var rows=f.rooms.map(function(r,i){
     var nm='<td style="'+TD+';font-weight:700;color:#13294b">'+escH(r.n||('غرفة '+(i+1)))+'</td>';
-    var fur='<td style="'+TD+';text-align:right">'+(r.fur||[]).map(function(x){return '<div>• '+arD(x.c||0)+' × '+escH(normDesk(x.i))+'</div>'}).join('')+'</td>';
+    var fm={};var fo=[];(r.fur||[]).forEach(function(x){var k=normDesk(x.i);if(!k)return;if(!(k in fm))fo.push(k);fm[k]=(fm[k]||0)+(x.c||0)});
+    var fur='<td style="'+TD+';text-align:right">'+fo.map(function(k){return '<div>• '+arD(fm[k])+' × '+escH(k)+'</div>'}).join('')+'</td>';
     if(r.nc)return '<tr>'+nm+'<td style="'+TD+'">—</td><td style="'+TD+'">—</td><td style="'+TD+'">لا يوجد سجاد</td><td style="'+TD+'">—</td>'+fur+'</tr>';
     var a=r.l*r.w;
     return '<tr>'+nm+'<td style="'+TD+'">'+arD(String(r.l))+'</td><td style="'+TD+'">'+arD(String(r.w))+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(a*(1+wp/100))+'</td>'+fur+'</tr>';
