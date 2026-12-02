@@ -243,6 +243,7 @@ function favToggle(it){
 function waCaption(o){
   var cd=o.cd,nm=o.nm,it=o.it,st=o.st;
   var lines=[];
+  if(cd)lines.push(cd);
   if(nm)lines.push(nm);
   var pl=(window.prLines?window.prLines((it&&it.name)||nm||"",8):[])||[];
   if(pl.length){pl.forEach(function(r){lines.push((r.d?r.d+" : ":"")+r.t)})}
