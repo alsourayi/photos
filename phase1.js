@@ -143,7 +143,7 @@ function makeSticky(){
   var sb=document.querySelector(".sbar");if(!sb||sb.dataset.p1)return;sb.dataset.p1="1";
   sb.classList.add("p1sticky");
   var inp=$("gq");
-  if(inp&&!qc){qc=document.createElement("button");qc.type="button";qc.id="p1qc";qc.className="ic p1qc";qc.textContent="✕";qc.setAttribute("aria-label","مسح البحث");qc.style.display="none";
+  if(inp&&!qc){qc=document.createElement("button");qc.type="button";qc.id="p1qc";qc.className="ic p1qc";qc.innerHTML=ICO.xsm;qc.setAttribute("aria-label","مسح البحث");qc.style.display="none";
     qc.onclick=function(){inp.value="";AS("gQ","");AS("gCat","");AS("gCatS","");qc.style.display="none";hideSug();window.__p1SetHit();var rg=AG("renderGallery")||window.renderGallery;if(rg)rg()};
     inp.insertAdjacentElement("afterend",qc)}
   dbox=document.createElement("div");dbox.className="p1ddw";sb.appendChild(dbox);
@@ -151,7 +151,7 @@ function makeSticky(){
   quick=document.createElement("div");quick.className="p1quick";quick.style.display="none";
   var card=sb.closest(".card")||sb.parentNode;card.insertBefore(quick,card.children[2]||null);
   if(inp){
-    inp.setAttribute("placeholder","🔍 ابحث بالكود أو اسم الصنف (مثال 042 أو كرسي دوار)");
+    inp.setAttribute("placeholder","ابحث بالكود أو اسم الصنف (مثال 042 أو كرسي دوار)");
     inp.addEventListener("input",function(){
       qc.style.display=inp.value?"":"none";
       clearTimeout(sugT);sugT=setTimeout(function(){
@@ -237,7 +237,7 @@ function favToggle(it){
   if(isFav(k)){F=F.filter(function(f){return f.k!==k});lsSet("p1_favs",F);toast("أُزيل من المفضلة");return false}
   var rows=rowsForN(it.name||it.label||"");
   F.unshift({k:k,id:it.id||"",cd:codeOfN(it.name||it.label||""),nm:(rows&&rows[0]&&rows[0][1])||"",cat:it.cat||"",sec:it.sec||"",ts:Date.now()});
-  F=F.slice(0,200);lsSet("p1_favs",F);toast("أُضيف إلى المفضلة ⭐");return true;
+  F=F.slice(0,200);lsSet("p1_favs",F);toast("أُضيف إلى المفضلة");return true;
 }
 /* ---------- واتساب: نص موحد + مشاركة صورة ---------- */
 function waCaption(o){
@@ -297,9 +297,9 @@ function waAsk(it){
   ov.style.cssText="position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px";
   var bx=document.createElement("div");bx.style.cssText="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:320px;text-align:center";
   var h=document.createElement("b");h.textContent="مشاركة واتساب";bx.appendChild(h);
-  function btn(t,fn,primary){var b=document.createElement("button");b.type="button";b.textContent=t;b.style.cssText="display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;background:"+(primary?"#25a244":"#1f4e3d")+";color:#fff";b.onclick=function(e){e.stopPropagation();ov.remove();fn()};bx.appendChild(b);return b}
-  btn("🖼 صورة فقط",function(){waShareImageOnly(it,cd)});
-  btn("🖼💬 الصورة مع البيانات",function(){waShareImage(it,cd,nm,st)},true);
+  function btn(t,fn,primary){var b=document.createElement("button");b.type="button";b.innerHTML=t;b.style.cssText="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;background:"+(primary?"#25a244":"#1f4e3d")+";color:#fff";b.onclick=function(e){e.stopPropagation();ov.remove();fn()};bx.appendChild(b);return b}
+  btn(ICO.image+" صورة فقط",function(){waShareImageOnly(it,cd)});
+  btn(ICO.wa+" الصورة مع البيانات",function(){waShareImage(it,cd,nm,st)},true);
   var c=document.createElement("button");c.type="button";c.textContent="إلغاء";c.style.cssText="display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:#e5e0d3;color:#222;font:inherit";c.onclick=function(){ov.remove()};bx.appendChild(c);
   ov.onclick=function(e){if(e.target===ov)ov.remove()};
   ov.appendChild(bx);document.body.appendChild(ov);
@@ -350,21 +350,21 @@ function fillPanel(it){
     pl.slice(0,6).forEach(function(r){var d=document.createElement("div");var a=document.createElement("bdi");a.dir="auto";a.textContent=r.d||"";d.appendChild(a);if(r.d)d.appendChild(document.createTextNode(" : "));var bb=document.createElement("bdi");bb.dir="rtl";bb.textContent=r.t;d.appendChild(bb);ul.appendChild(d)});
     panel.appendChild(ul)}
   var row=document.createElement("div");row.className="p1c-btns";
-  function mk(t,fn,cls){var x=document.createElement("button");x.type="button";x.className="p1b "+(cls||"");x.textContent=t;x.onclick=function(e){e.stopPropagation();fn(x)};row.appendChild(x);return x}
-  mk("📋 نسخ الكود",function(){
+  function mk(t,fn,cls){var x=document.createElement("button");x.type="button";x.className="p1b "+(cls||"");x.innerHTML=t;x.onclick=function(e){e.stopPropagation();fn(x)};row.appendChild(x);return x}
+  mk(ICO.copy+" نسخ الكود",function(){
     var done=function(){toast("تم نسخ الكود: "+cd)};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cd).then(done,function(){toast(cd)})}else{var ta=document.createElement("textarea");ta.value=cd;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast(cd)}ta.remove()}
   });
-  var favB=mk(isFav(favKey(it))?"★ في المفضلة":"☆ مفضلة",function(x){var on=favToggle(it);x.textContent=on?"★ في المفضلة":"☆ مفضلة";x.classList.toggle("on",on)});
+  var favB=mk(isFav(favKey(it))?ICO.star+" في المفضلة":ICO.starO+" مفضلة",function(x){var on=favToggle(it);x.innerHTML=on?ICO.star+" في المفضلة":ICO.starO+" مفضلة";x.classList.toggle("on",on)});
   favB.classList.toggle("on",isFav(favKey(it)));
-  mk("🖼 صورة واتساب",function(){waShareImage(it,cd,nm,st)});
-  mk("💬 بيانات واتساب",function(){waShareText(waCaption({cd:cd,nm:nm,it:it,st:st}))});
-  mk("🔗 نسخ رابط الصنف",function(){
+  mk(ICO.image+" صورة واتساب",function(){waShareImage(it,cd,nm,st)});
+  mk(ICO.wa+" بيانات واتساب",function(){waShareText(waCaption({cd:cd,nm:nm,it:it,st:st}))});
+  mk(ICO.link+" نسخ رابط الصنف",function(){
     var u="https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd);
     var done=function(){toast("تم نسخ رابط الصنف")};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){toast(u)})}else{var ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast(u)}ta.remove()}
   });
-  mk("🧾 أضف لعرض سعر",function(){
+  mk(ICO.quote+" أضف لعرض سعر",function(){
     if(window.__qOpen){window.__qOpen([{id:it.id,name:it.name,cat:it.cat,label:it.label||cd}]);toast("أُضيف إلى عرض السعر")}
     else toast("افتح عرض السعر من الشريط السفلي");
   },"q");
@@ -408,10 +408,10 @@ function favView(fq){
   var L=$("gList");
   if(!L.dataset.p1view){try{history.pushState({g:1,p1:"v"},"")}catch(e){}}
   L.innerHTML="";L.dataset.p1view="1";
-  var bb=$("backBar");bb.hidden=false;$("backTitle").textContent="⭐ المفضلة ("+F.length+")";
+  var bb=$("backBar");bb.hidden=false;$("backTitle").innerHTML=ICO.star+" المفضلة ("+F.length+")";
   var tools=document.createElement("div");tools.className="p1ft";
   if(F.length){
-    var sh=document.createElement("button");sh.type="button";sh.className="p1chip";sh.textContent="📤 مشاركة واتساب ("+F.length+")";
+    var sh=document.createElement("button");sh.type="button";sh.className="p1chip";sh.innerHTML=ICO.wa+" مشاركة واتساب ("+F.length+")";
     sh.onclick=function(){
       var lines=["🛋 السريع الدولية للأثاث — أصناف مختارة ("+F.length+")",""];
       F.forEach(function(f,i){
@@ -423,10 +423,10 @@ function favView(fq){
     };
     tools.appendChild(sh);
   }
-  var si=document.createElement("input");si.className="p1fs";si.placeholder="🔍 ابحث داخل المفضلة";si.value=fq||"";
+  var si=document.createElement("input");si.className="p1fs";si.placeholder="ابحث داخل المفضلة";si.value=fq||"";
   si.oninput=function(){favView(si.value)};
   tools.appendChild(si);L.appendChild(tools);
-  if(!F.length){var d=document.createElement("div");d.className="card hint";d.style.cssText="text-align:center;padding:26px 12px";d.textContent="لا توجد أصناف مفضلة بعد. افتح أي صنف واضغط ☆ مفضلة.";L.appendChild(d);return}
+  if(!F.length){var d=document.createElement("div");d.className="card hint";d.style.cssText="text-align:center;padding:26px 12px";d.textContent="لا توجد أصناف مفضلة بعد. افتح أي صنف واضغط زر المفضلة.";L.appendChild(d);return}
   var q=(fq||"").trim();
   var list=F.map(function(f,i){return {f:f,i:i}}).filter(function(x){
     if(!q)return true;var t=(x.f.cd+" "+x.f.nm+" "+x.f.cat).toLowerCase();return t.indexOf(q.toLowerCase())>-1});
@@ -443,10 +443,10 @@ function favView(fq){
     var ct=document.createElement("div");ct.className="p1fv-cat";ct.textContent=(f.sec||"")+" / "+(f.cat||"");tx.appendChild(ct);
     c.appendChild(tx);
     var acts=document.createElement("div");acts.className="p1fv-a";
-    function ab(t,fn){var b2=document.createElement("button");b2.type="button";b2.textContent=t;b2.onclick=function(e){e.stopPropagation();fn()};acts.appendChild(b2)}
+    function ab(t,fn){var b2=document.createElement("button");b2.type="button";b2.innerHTML=t;b2.onclick=function(e){e.stopPropagation();fn()};acts.appendChild(b2)}
     ab("▲",function(){if(x.i>0){var t=F[x.i-1];F[x.i-1]=F[x.i];F[x.i]=t;lsSet("p1_favs",F);favView(si.value)}});
     ab("▼",function(){if(x.i<F.length-1){var t=F[x.i+1];F[x.i+1]=F[x.i];F[x.i]=t;lsSet("p1_favs",F);favView(si.value)}});
-    ab("🗑",function(){F=F.filter(function(y){return y.k!==f.k});lsSet("p1_favs",F);favView(si.value);toast("أُزيل من المفضلة")});
+    ab(ICO.trash,function(){F=F.filter(function(y){return y.k!==f.k});lsSet("p1_favs",F);favView(si.value);toast("أُزيل من المفضلة")});
     c.appendChild(acts);
     c.onclick=function(){
       if(f.id){var items=gItems(),o=null;for(var i=0;i<items.length;i++){if(items[i].i===f.id){o=items[i];break}}
@@ -475,10 +475,10 @@ function renderSecs(){
   var g=AG("G")||{},items=(g.items||[]).filter(function(o){return !(AG("HID")||{has:function(){return false}}).has(o.i)});
   var secs=[];
   var newest=uniqPK(items.slice().sort(function(a,b){return String(b.t||"").localeCompare(String(a.t||""))})).slice(0,40);
-  if(newest.length)secs.push(secRow("🆕","أحدث الأصناف",newest.length,function(){gridView("🆕 أحدث الأصناف",newest)}));
+  if(newest.length)secs.push(secRow(ICO.spark,"أحدث الأصناف",newest.length,function(){gridView("أحدث الأصناف",newest)}));
   var OFF=(g.offers||[]).map(function(x){return String(x).trim()});
   if(OFF.length){var off=items.filter(function(o){var c=codeOfN(o.n);return OFF.some(function(x){return c===x||c.indexOf(x+"-")===0})});
-    if(off.length)secs.push(secRow("🏷","العروض المميزة",off.length,function(){gridView("🏷 العروض المميزة",off)}))}
+    if(off.length)secs.push(secRow(ICO.tag,"العروض المميزة",off.length,function(){gridView("العروض المميزة",off)}))}
   if(!secs.length)return;
   var wrap=document.createElement("div");wrap.id="p1secs";
   secs.forEach(function(s){wrap.appendChild(s)});
@@ -502,6 +502,9 @@ function css2(){
   ".p1c-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}",
   ".p1b{width:auto!important;flex:1;min-width:105px;background:#f1efe6!important;color:#1f4e3d!important;border:1px solid #d8d2bd!important;border-radius:10px!important;padding:8px 6px!important;font-size:13px!important;margin:0!important}",
   ".p1b.on{background:#1f4e3d!important;color:#fff!important}",
+  ".p1b svg,.p1chip svg{width:15px;height:15px;vertical-align:-2px}",
+  ".p1qc svg{width:14px;height:14px;vertical-align:-2px}",
+  "#backTitle svg{width:18px;height:18px;vertical-align:-3px}",
   ".p1b.q{background:#0b4a8f!important;color:#fff!important;border-color:#0b4a8f!important}",
   "#ov{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}",
   ".p1sec{background:#fff;border:1.5px solid #e0d9c4;color:#1f4e3d}",
@@ -535,7 +538,7 @@ var iv2=setInterval(function(){
     if(false&&!document.getElementById("p1favChip")){
       var h=document.createElement("div");h.className="p1qh";h.textContent="المفضلة";
       var w3=document.createElement("div");w3.className="p1chips";
-      var b=document.createElement("button");b.type="button";b.id="p1favChip";b.className="p1chip";b.textContent="⭐ الأصناف المفضلة ("+F.length+")";
+      var b=document.createElement("button");b.type="button";b.id="p1favChip";b.className="p1chip";b.innerHTML=ICO.star+" الأصناف المفضلة ("+F.length+")";
       b.onclick=function(){favView("")};
       w3.appendChild(b);qk.insertBefore(w3,qk.firstChild);qk.insertBefore(h,qk.firstChild);
     }
