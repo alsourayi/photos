@@ -228,61 +228,6 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <button class="add" id="addItem" type="button" style="color:var(--muted)">+ إضافة بند يدوي</button>
     </section>
 
-    <style>
-#calcSec .cx-row{display:flex;gap:8px}#calcSec .cx-row>div{flex:1}
-#calcSec label.f{font-size:12px}
-#calcSec input{background:var(--field)}
-#calcSec .cx-fl{display:flex;flex-wrap:wrap;gap:6px}
-#calcSec .cx-chip{padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);font-weight:700;font-size:12.5px;cursor:pointer}
-#calcSec .cx-chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-#calcSec .cx-chip.cx-addf{border-style:dashed;color:var(--blue)}
-#calcSec .cx-room{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
-#calcSec .cx-room .i{flex:1;min-width:0}
-#calcSec .cx-room .n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#calcSec .cx-room .d{font-size:11.5px;color:var(--muted);direction:ltr;text-align:right}
-#calcSec .cx-room .a{font-weight:700;font-size:13px;white-space:nowrap}
-#calcSec .cx-del{border:0;background:#f3e7e7;color:#a33;width:30px;height:30px;border-radius:8px;cursor:pointer;flex:none}
-#calcSec .cx-tot{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
-#calcSec .cx-big{border-top:2px solid var(--navy);padding-top:8px;font-weight:700}
-#calcSec .cx-big b{color:var(--navy);font-size:16px}
-#calcSec .cx-wst{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
-#calcSec .cx-wst input{width:64px;padding:6px;text-align:center}
-#calcSec .cx-btns{display:flex;gap:8px}
-#calcSec .cx-btns .btn{flex:1;justify-content:center;text-align:center}
-#calcSec .cx-fwrap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:-2px 0 4px}
-#calcSec .cx-fchip{background:#eef3ef;border:1px solid #d8e2da;color:#1f4e3d;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
-#calcSec .cx-fchip b{cursor:pointer;color:#a33}
-#calcSec .cx-fadd{display:flex;gap:5px;flex:1;min-width:170px}
-#calcSec .cx-fadd input{padding:6px 8px;font-size:12.5px}
-#calcSec .cx-fadd .fi{flex:2;min-width:0}
-#calcSec .cx-fadd .fc{flex:1;min-width:0}
-#calcSec .cx-fadd button{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
-#calcSec .cx-delf{background:none;border:0;color:#a33;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;align-self:flex-start}
-    </style>
-    <section class="sec" id="calcSec">
-      <h2>📐 حاسبة المساحات (غرف)</h2>
-      <div id="cxFloors" class="cx-fl"></div>
-      <button class="cx-delf" id="cxDelF" type="button" hidden>حذف هذا الدور</button>
-      <label class="f">اسم الغرفة (اختياري)<input id="cxNm" autocomplete="off" placeholder="مثال: غرفة الاجتماعات"></label>
-      <div class="cx-row">
-        <div><label class="f">الطول (متر)<input id="cxLn" type="number" inputmode="decimal" step="any" min="0"></label></div>
-        <div><label class="f">العرض (متر)<input id="cxWd" type="number" inputmode="decimal" step="any" min="0"></label></div>
-      </div>
-      <button class="add" id="cxAdd" type="button">➕ إضافة الغرفة للدور الحالي</button>
-      <div id="cxList" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="cx-tot"><span id="cxSubL">مجموع الدور</span><b id="cxSub">0 م²</b></div>
-      <div class="cx-tot" id="cxSubFR" hidden><span>أثاث الدور</span><b id="cxSubF"></b></div>
-      <div class="cx-tot"><span>إجمالي كل الأدوار</span><b id="cxT">0 م²</b></div>
-      <div class="cx-tot" id="cxTFR" hidden><span>إجمالي الأثاث</span><b id="cxTF"></b></div>
-      <div class="cx-tot"><span class="cx-wst">نسبة الهدر <input id="cxW" type="number" inputmode="decimal" step="any" min="0" value="10"> % = <b id="cxWA">0</b> م²</span></div>
-      <div class="cx-tot cx-big"><span>المساحة المطلوبة</span><b id="cxF">0 م²</b></div>
-      <div class="cx-btns">
-        <button class="btn primary" id="cxUse" type="button">⤵ إضافة بند بالمساحة (م²)</button>
-        <button class="btn" id="cxShare" type="button">💬 مشاركة واتساب</button>
-      </div>
-      <button class="add" id="cxClr" type="button" style="color:var(--muted);border-style:solid;border-width:1px" hidden>مسح كل الغرف</button>
-    </section>
-
     <section class="sec">
       <h2>التوصيل والتركيب</h2>
       <div class="grid2">
@@ -368,6 +313,7 @@ function nextNo(iso){
 const sample={no:"",date:"",valid:7,rep:"",client:{name:"",org:"",phone:"",city:"جدة",del:"pct"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
 let S=store.get(KEY)||structuredClone(sample);
 S={area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",...S};
+if(!S.terms)S.terms=DEFAULT_TERMS;
 S.items.forEach(i=>{if(!i.unit)i.unit="قطعة"});
 /* التاريخ يتحدث تلقائيًا لتاريخ اليوم عند فتح الرابط، ورقم العرض يتبعه */
 {const t=todayISO();if(S.date!==t){S.date=t;
@@ -729,6 +675,18 @@ function addItemObj(it){const last=S.items[S.items.length-1];if(S.items.length==
 $("addCat").onclick=()=>pkOpen();const qsGo=()=>{const v=$("qsQ").value.trim();$("qsQ").value="";pkOpen(v)};$("qsGo").onclick=qsGo;$("qsQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();qsGo()}});if(!CAT)$("qs").hidden=true;$("pkBack").onclick=pkClose;$("pkQ").addEventListener("input",pkList);
 try{const pend=window.parent.__qPending;if(pend&&pend.length){window.parent.__qPending=null;(async()=>{for(const p of pend){const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const img=await imgOf(p);(rows.length?rows:[[p.label,p.cat,null,0]]).forEach(r=>addItemObj(rowToItem(p,r,img)))}})()}}catch(e){}
 window.__qAddPending=async function(list){for(const p of list){const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const img=await imgOf(p);(rows.length?rows:[[p.label,p.cat,null,0]]).forEach(r=>addItemObj(rowToItem(p,r,img)))}toast("تمت الإضافة")};
+/* استقبال بنود المساحة من صفحة الحاسبة */
+(function(){
+  const REVK="photos-quote-rev-v1";
+  let lastRev=null;try{lastRev=localStorage.getItem(REVK)}catch(e){}
+  setInterval(function(){
+    let r=null;try{r=localStorage.getItem(REVK)}catch(e){}
+    if(!r||r===lastRev)return;
+    lastRev=r;
+    const ns=store.get(KEY);
+    if(ns&&Array.isArray(ns.items)){S=ns;S.items.forEach(i=>{if(!i.unit)i.unit="قطعة"});renderItems();update();fillForm()}
+  },1200);
+})();
 fillForm();renderSheet();
 document.fonts&&document.fonts.ready.then(fit);
 </script>
@@ -789,146 +747,5 @@ bSave.onclick=()=>{saveDraft()};
 bList.onclick=()=>{renderOv();ov.style.display="flex"};
 })();
 </script>
-<script>
-(function(){
-'use strict';
-var $=function(id){return document.getElementById(id)};
-var ORDS=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
-function fName(i){return i<ORDS.length?('الدور '+ORDS[i]):('دور '+(i+1))}
-var st=null;
-try{st=JSON.parse(localStorage.getItem('calc_floors')||'null')}catch(e){st=null}
-if(!st||!st.floors||!st.floors.length){
-  st={floors:[{rooms:[]}],active:0};
-  try{var old=JSON.parse(localStorage.getItem('calc_rooms')||'[]');if(old&&old.length){st.floors[0].rooms=old;localStorage.removeItem('calc_rooms')}}catch(e){}
-}
-st.floors.forEach(function(f,i){f.n=fName(i)});
-if(typeof st.active!=='number'||st.active>=st.floors.length)st.active=0;
-st.floors.forEach(function(f){f.rooms.forEach(function(r){if(!r.fur)r.fur=[]})});
-function save(){try{localStorage.setItem('calc_floors',JSON.stringify(st))}catch(e){}}
-function num(v){var n=parseFloat(String(v==null?'':v).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(',','.'));return isNaN(n)?0:n}
-function fmt(n){return (Math.round(n*100)/100).toLocaleString('en-US')}
-function fTotal(f){var t=0;f.rooms.forEach(function(r){t+=r.l*r.w});return t}
-function total(){var t=0;st.floors.forEach(function(f){t+=fTotal(f)});return t}
-function roomCount(){var n=0;st.floors.forEach(function(f){n+=f.rooms.length});return n}
-function fFur(f){var m={};f.rooms.forEach(function(r){(r.fur||[]).forEach(function(x){var k=(x.i||'').trim();if(!k)return;m[k]=(m[k]||0)+(x.c||0)})});return m}
-function furGrand(){var m={};st.floors.forEach(function(f){var fm=fFur(f);Object.keys(fm).forEach(function(k){m[k]=(m[k]||0)+fm[k]})});return m}
-function furText(m){var p=[];Object.keys(m).forEach(function(k){p.push(m[k]+' '+k)});return p.join('، ')}
-function furCount(m){var n=0;Object.keys(m).forEach(function(k){n+=m[k]});return n}
-function render(){
-  var fl=$('cxFloors');fl.innerHTML='';
-  st.floors.forEach(function(f,i){
-    var b=document.createElement('button');b.type='button';b.className='cx-chip'+(i===st.active?' on':'');b.textContent=f.n;
-    b.onclick=function(){st.active=i;save();render()};fl.appendChild(b);
-  });
-  var af=document.createElement('button');af.type='button';af.className='cx-chip cx-addf';af.textContent='➕ إضافة دور';
-  af.onclick=function(){st.floors.push({rooms:[]});st.floors.forEach(function(f,i){f.n=fName(i)});st.active=st.floors.length-1;save();render()};
-  fl.appendChild(af);
-  $('cxDelF').hidden=st.floors.length<2;
-  var cur=st.floors[st.active];
-  var list=$('cxList');list.innerHTML='';
-  if(!cur.rooms.length){list.innerHTML='<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:4px">لا توجد غرف في هذا الدور</div>'}
-  cur.rooms.forEach(function(r,i){
-    var d=document.createElement('div');d.className='cx-room';
-    d.style.flexDirection='column';d.style.alignItems='stretch';
-    var head=document.createElement('div');
-    head.style.cssText='display:flex;align-items:center;gap:8px;width:100%';
-    head.innerHTML='<div class="i"><div class="n"></div><div class="d">'+fmt(r.l)+' × '+fmt(r.w)+' م</div></div><div class="a">'+fmt(r.l*r.w)+' م²</div><button class="cx-del" type="button" aria-label="حذف">✕</button>';
-    head.querySelector('.n').textContent=r.n||('غرفة '+(i+1));
-    head.querySelector('.cx-del').onclick=function(){cur.rooms.splice(i,1);save();render()};
-    d.appendChild(head);
-    if(r.fur.length){
-      var fw=document.createElement('div');fw.className='cx-fwrap';
-      r.fur.forEach(function(x,j){
-        var c=document.createElement('span');c.className='cx-fchip';
-        c.appendChild(document.createTextNode((x.c||0)+' '+(x.i||'')));
-        var xb=document.createElement('b');xb.textContent='✕';xb.title='حذف';
-        xb.onclick=function(){r.fur.splice(j,1);save();render()};
-        c.appendChild(xb);fw.appendChild(c);
-      });
-      d.appendChild(fw);
-    }
-    var fa=document.createElement('div');fa.className='cx-fadd';
-    fa.innerHTML='<input class="fi" placeholder="أثاث الغرفة: مثال مكتب" autocomplete="off"><input class="fc" type="number" inputmode="numeric" min="1" placeholder="العدد"><button type="button" aria-label="إضافة أثاث">➕</button>';
-    var fi=fa.querySelector('.fi'),fc=fa.querySelector('.fc'),fb=fa.querySelector('button');
-    fb.onclick=function(){
-      var it=fi.value.trim(),ct=Math.round(num(fc.value));
-      if(!it||!(ct>0)){fi.focus();return}
-      r.fur.push({i:it,c:ct});save();render();
-    };
-    fc.addEventListener('keydown',function(e){if(e.key==='Enter')fb.click()});
-    d.appendChild(fa);
-    list.appendChild(d);
-  });
-  $('cxSubL').textContent='مجموع '+cur.n;
-  $('cxSub').textContent=fmt(fTotal(cur))+' م²';
-  var fm=fFur(cur);
-  $('cxSubFR').hidden=!furCount(fm);
-  if(furCount(fm))$('cxSubF').textContent=furText(fm);
-  var t=total(),wp=num($('cxW').value);if(wp<0)wp=0;
-  var w=t*wp/100;
-  $('cxT').textContent=fmt(t)+' م²';
-  var gm=furGrand();
-  $('cxTFR').hidden=!furCount(gm);
-  if(furCount(gm))$('cxTF').textContent=furText(gm);
-  $('cxWA').textContent=fmt(w);
-  $('cxF').textContent=fmt(t+w)+' م²';
-  $('cxClr').hidden=!roomCount();
-}
-$('cxAdd').onclick=function(){
-  var l=num($('cxLn').value),w=num($('cxWd').value);
-  if(!(l>0&&w>0)){$('cxLn').focus();return}
-  st.floors[st.active].rooms.push({n:$('cxNm').value.trim(),l:l,w:w,fur:[]});
-  $('cxNm').value='';$('cxLn').value='';$('cxWd').value='';$('cxNm').focus();
-  save();render();
-};
-$('cxDelF').onclick=function(){
-  var cur=st.floors[st.active];
-  if(!confirm('حذف '+cur.n+' وكل غرفه ('+cur.rooms.length+')؟'))return;
-  st.floors.splice(st.active,1);
-  if(!st.floors.length)st.floors.push({rooms:[]});
-  st.floors.forEach(function(f,i){f.n=fName(i)});
-  if(st.active>=st.floors.length)st.active=st.floors.length-1;
-  save();render();
-};
-['cxLn','cxWd'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')$('cxAdd').click()})});
-$('cxNm').addEventListener('keydown',function(e){if(e.key==='Enter')$('cxLn').focus()});
-$('cxW').addEventListener('input',function(){try{localStorage.setItem('calc_waste',$('cxW').value)}catch(e){}render()});
-$('cxClr').onclick=function(){if(confirm('مسح كل الأدوار والغرف؟')){st={floors:[{rooms:[]}],active:0};st.floors[0].n=fName(0);save();render()}};
-$('cxUse').onclick=function(){
-  var t=total(),wp=num($('cxW').value)||0,f=t*(1+wp/100);
-  if(!(f>0)){alert('أضف غرفة واحدة على الأقل');return}
-  var it={desc:'أرضيات / بورسلين (حساب مساحات '+roomCount()+' غرفة في '+st.floors.length+' دور، هدر '+wp+'%)',model:'',size:'',color:'',unit:'م²',qty:Math.round(f*100)/100,price:0};
-  if(typeof addItemObj==='function'){addItemObj(it)}else{S.items.push(it);renderItems();update()}
-  if(typeof toast==='function')toast('أُضيف بند المساحة: '+fmt(f)+' م²');
-};
-$('cxShare').onclick=function(){
-  if(!roomCount()){alert('أضف غرفة واحدة على الأقل');return}
-  var t=total(),wp=num($('cxW').value)||0,w=t*wp/100;
-  var L=['📐 حساب مساحات الأرضيات',''];
-  st.floors.forEach(function(f){
-    if(!f.rooms.length)return;
-    L.push(f.n+':');
-    f.rooms.forEach(function(r,i){
-      L.push('- '+(r.n||('غرفة '+(i+1)))+': '+fmt(r.l)+' × '+fmt(r.w)+' = '+fmt(r.l*r.w)+' م²');
-      (r.fur||[]).forEach(function(x){L.push('  · '+(x.c||0)+' '+(x.i||''))});
-    });
-    L.push('مجموع '+f.n+': '+fmt(fTotal(f))+' م²');
-    var fm=fFur(f);
-    if(furCount(fm))L.push('أثاث '+f.n+': '+furText(fm));
-    L.push('');
-  });
-  L.push('إجمالي كل الأدوار: '+fmt(t)+' م²','الهدر '+wp+'%: '+fmt(w)+' م²','المساحة المطلوبة: '+fmt(t+w)+' م²');
-  var gm=furGrand();
-  if(furCount(gm))L.push('','إجمالي الأثاث: '+furText(gm));
-  var text=L.join('\n');
-  if(navigator.share){navigator.share({text:text}).catch(function(){})}
-  else{window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank')}
-};
-var sv=null;try{sv=localStorage.getItem('calc_waste')}catch(e){}
-if(sv!=null&&sv!=='')$('cxW').value=sv;
-render();
-})();
-</script>
 </body>
-
 </html>
