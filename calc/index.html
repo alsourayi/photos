@@ -588,7 +588,9 @@ function hasrUnits(wp,photo,notes,q){
       if(!q.p){U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody><tr><td style="'+TD+';text-align:right">'+escH(k)+'</td><td style="'+TD+'">'+arD(gm[k])+'</td></tr></tbody></table>',kind:'row',tid:'fur'});return}
       var pr=parseFloat((q.furP||{})[k]);var has=!isNaN(pr)&&pr>0;var lt=has?gm[k]*pr:0;if(has)furGrand+=lt;
       var pim=(window.__quoteImgs||{})[k];
-      var kcell=pim?'<span style="display:inline-flex;align-items:center;gap:8px"><img src="'+pim+'" style="width:46px;height:46px;object-fit:contain;border:1px solid #ddd;background:#fff;padding:2px"><span>'+escH(k)+'</span></span>':escH(k);
+      var qcd=(window.__quoteCodes||{})[k];
+      var ktxt=escH(k)+(qcd?' <span style="white-space:nowrap">(\u2066'+qcd+'\u2069)</span>':'');
+      var kcell=pim?'<span style="display:inline-flex;align-items:center;gap:8px"><img src="'+pim+'" style="width:46px;height:46px;object-fit:contain;border:1px solid #ddd;background:#fff;padding:2px"><span>'+ktxt+'</span></span>':ktxt;
       U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+fc+'<tbody><tr><td style="'+TD+';text-align:right">'+kcell+'</td><td style="'+TD+'">'+arD(gm[k])+'</td><td style="'+TD+'">'+(has?mon(pr):'—')+'</td><td style="'+TD+';font-weight:700;color:#13294b">'+(has?mon(lt):'—')+'</td></tr></tbody></table>',kind:'row',tid:'fur'});
     });
     if(q.p){
