@@ -218,17 +218,17 @@ input[type=number]{font-variant-numeric:tabular-nums}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
-<body>
+<body><script>window.ICO={studio:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>',camera:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',trophy:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22"/><path d="M14 14.7V17c0 .6.5 1 1 1.2 1.2.5 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',calc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>',quote:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h4"/><path d="M9 17h2"/><circle cx="16.5" cy="15.5" r="3.4" fill="#C7A64B" stroke="none"/><text x="16.5" y="18.6" font-size="6.5" font-weight="bold" text-anchor="middle" fill="#fff" stroke="none" font-family="Tahoma">ر</text></svg>',search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',refresh:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>',plus:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 5v14M5 12h14"/></svg>',dl:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',share:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/></svg>',edit:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',trash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',chart:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-8"/></svg>',alert:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',unlock:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M20 6 9 17l-5-5"/></svg>',x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M18 6 6 18M6 6l12 12"/></svg>',back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',star:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',carpet:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><circle cx="7.5" cy="9" r="4.5"/><circle cx="7.5" cy="9" r="1.5"/><path d="M12 9h6.5a2 2 0 0 1 2 2v5.5H12"/><path d="M14.5 13.5h4" stroke="#C7A64B"/></svg>',wrench:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',drive:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></svg>',cloudup:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>',doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>',chevL:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',chevR:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',checksq:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 12 2 2 4-4"/></svg>',wa:'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>',xsm:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M18 6 6 18M6 6l12 12"/></svg>'};</script>
 <header class="bar"><div class="bar-in">
-  <button class="btn" id="cxBack" type="button">→ رجوع</button>
+  <button class="btn" id="cxBack" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg> رجوع</button>
   <div class="brand"><b>حاسبة المساحات</b><span>شركة السريع الدولية المحدودة</span></div>
 </div></header>
 <main class="cwrap">
     <section class="sec" id="calcSec">
-      <h2>📐 حاسبة المساحات (غرف)</h2>
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg> حاسبة المساحات (غرف)</h2>
       <div id="cxFloors" class="cx-fl"></div>
       <button class="cx-delf" id="cxDelF" type="button" hidden>حذف هذا الدور</button>
-      <button class="cx-delf" id="cxRenF" type="button">✏️ إعادة تسمية الدور</button>
+      <button class="cx-delf" id="cxRenF" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> إعادة تسمية الدور</button>
       <label class="f">اسم الغرفة (اختياري)<input id="cxNm" autocomplete="off" placeholder="مثال: غرفة الاجتماعات"></label>
       <div class="cx-row">
         <div><label class="f">الطول (متر)<input id="cxLn" type="number" inputmode="decimal" step="any" min="0"></label></div>
@@ -240,9 +240,9 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="cx-fadd">
         <input class="fi" id="cxPFi" placeholder="الأثاث: مثال مكتب" autocomplete="off">
         <input class="fc" id="cxPFc" type="number" inputmode="numeric" min="1" placeholder="العدد">
-        <button type="button" id="cxPFb">➕ أضف الأثاث</button>
+        <button type="button" id="cxPFb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 5v14M5 12h14"/></svg> أضف الأثاث</button>
       </div>
-      <button class="add" id="cxAdd" type="button">➕ إضافة الغرفة للدور الحالي</button>
+      <button class="add" id="cxAdd" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 5v14M5 12h14"/></svg> إضافة الغرفة للدور الحالي</button>
       <div id="cxList" style="display:flex;flex-direction:column;gap:6px"></div>
       <div class="cx-tot"><span id="cxSubL">مجموع الدور</span><b id="cxSub">0 م²</b></div>
       <div class="cx-tot" id="cxSubFR" hidden><span>أثاث الدور</span><b id="cxSubF"></b></div>
@@ -261,18 +261,18 @@ input[type=number]{font-variant-numeric:tabular-nums}
         <div class="cx-hdr2">أسعار الأثاث (سعر الوحدة)</div>
         <div id="cxFurP"></div>
       </div>
-      <div class="cx-hdr2">📄 بيانات مستند حصر الكميات (اختياري)</div>
+      <div class="cx-hdr2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg> بيانات مستند حصر الكميات (اختياري)</div>
       <label class="f">اسم العميل<input id="cxClient" autocomplete="off" placeholder="مثال: شركة علو الخير للتطوير العقاري"></label>
       <div class="cx-photo">
-        <button class="btn" id="cxPhotoBtn" type="button">📷 إرفاق صورة المبنى</button>
+        <button class="btn" id="cxPhotoBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> إرفاق صورة المبنى</button>
         <input id="cxPhoto" type="file" accept="image/*" hidden>
         <span id="cxPhotoWrap" hidden><img id="cxPhotoImg" alt="صورة المبنى"><button class="cx-delf" id="cxPhotoDel" type="button">حذف الصورة</button></span>
       </div>
       <label class="f">ملاحظات للمستند (كل سطر ملاحظة)<textarea id="cxNotes" class="cx-notes" placeholder="اختياري"></textarea></label>
       <div class="cx-btns">
-        <button class="btn primary" id="cxHasr" type="button">📄 حصر كميات PDF</button>
+        <button class="btn primary" id="cxHasr" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg> حصر كميات PDF</button>
         <button class="btn primary" id="cxUse" type="button">⤵ إضافة بند بالمساحة (م²)</button>
-        <button class="btn" id="cxShare" type="button">💬 مشاركة واتساب</button>
+        <button class="btn" id="cxShare" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-4px;margin-inline-end:5px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg> مشاركة واتساب</button>
       </div>
       <button class="add" id="cxClr" type="button" style="color:var(--muted);border-style:solid;border-width:1px" hidden>مسح كل الغرف</button>
     </section>
@@ -311,7 +311,7 @@ function render(){
     var b=document.createElement('button');b.type='button';b.className='cx-chip'+(i===st.active?' on':'');b.textContent=f.n;
     b.onclick=function(){st.active=i;save();render()};fl.appendChild(b);
   });
-  var af=document.createElement('button');af.type='button';af.className='cx-chip cx-addf';af.textContent='➕ إضافة دور';
+  var af=document.createElement('button');af.type='button';af.className='cx-chip cx-addf';af.innerHTML=ICO.plus+' إضافة دور';
   af.onclick=function(){st.floors.push({rooms:[]});st.floors.forEach(function(f,i){if(!f.rn)f.n=fName(i)});st.active=st.floors.length-1;save();render()};
   fl.appendChild(af);
   $('cxDelF').hidden=st.floors.length<2;
@@ -324,8 +324,8 @@ function render(){
     var head=document.createElement('div');
     head.style.cssText='display:flex;align-items:center;gap:8px;width:100%';
     head.innerHTML=r.nc
-      ?'<div class="i"><div class="n"></div><div class="d" style="color:#a33">لا يوجد سجاد</div></div><div class="a">—</div><button class="cx-del" type="button" aria-label="حذف">✕</button>'
-      :'<div class="i"><div class="n"></div><div class="d">'+fmt(r.l)+' × '+fmt(r.w)+' م</div></div><div class="a">'+fmt(r.l*r.w)+' م²</div><button class="cx-del" type="button" aria-label="حذف">✕</button>';
+      ?'<div class="i"><div class="n"></div><div class="d" style="color:#a33">لا يوجد سجاد</div></div><div class="a">—</div><button class="cx-del" type="button" aria-label="حذف"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+      :'<div class="i"><div class="n"></div><div class="d">'+fmt(r.l)+' × '+fmt(r.w)+' م</div></div><div class="a">'+fmt(r.l*r.w)+' م²</div><button class="cx-del" type="button" aria-label="حذف"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
     head.querySelector('.n').textContent=r.n||('غرفة '+(i+1));
     head.querySelector('.cx-del').onclick=function(){cur.rooms.splice(i,1);save();render()};
     d.appendChild(head);
@@ -339,14 +339,14 @@ function render(){
       r.fur.forEach(function(x,j){
         var c=document.createElement('span');c.className='cx-fchip';
         c.appendChild(document.createTextNode((x.c||0)+' '+(x.i||'')));
-        var xb=document.createElement('b');xb.textContent='✕';xb.title='حذف';
+        var xb=document.createElement('b');xb.innerHTML=ICO.xsm;xb.title='حذف';
         xb.onclick=function(){r.fur.splice(j,1);save();render()};
         c.appendChild(xb);fw.appendChild(c);
       });
       d.appendChild(fw);
     }
     var fa=document.createElement('div');fa.className='cx-fadd';
-    fa.innerHTML='<input class="fi" placeholder="أثاث الغرفة: مثال مكتب" autocomplete="off"><input class="fc" type="number" inputmode="numeric" min="1" placeholder="العدد"><button type="button" aria-label="إضافة أثاث">➕</button>';
+    fa.innerHTML='<input class="fi" placeholder="أثاث الغرفة: مثال مكتب" autocomplete="off"><input class="fc" type="number" inputmode="numeric" min="1" placeholder="العدد"><button type="button" aria-label="إضافة أثاث"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>';
     var fi=fa.querySelector('.fi'),fc=fa.querySelector('.fc'),fb=fa.querySelector('button');
     fb.onclick=function(){
       var it=fi.value.trim(),ct=Math.round(num(fc.value));
@@ -390,7 +390,7 @@ function renderPF(){
   pendingFur.forEach(function(x,j){
     var c=document.createElement('span');c.className='cx-fchip';
     c.appendChild(document.createTextNode((x.c||0)+' '+(x.i||'')));
-    var xb=document.createElement('b');xb.textContent='✕';xb.title='حذف';
+    var xb=document.createElement('b');xb.innerHTML=ICO.xsm;xb.title='حذف';
     xb.onclick=function(){pendingFur.splice(j,1);renderPF()};
     c.appendChild(xb);w.appendChild(c);
   });
@@ -500,7 +500,7 @@ function setMode(m){
   $('cxModeQ').classList.toggle('on',qMode==='q');
   $('cxModeP').classList.toggle('on',qMode==='p');
   $('cxPriceBox').hidden=(qMode!=='p');
-  $('cxHasr').textContent=qMode==='p'?'📄 عرض سعر PDF':'📄 حصر كميات PDF';
+  $('cxHasr').innerHTML=ICO.doc+(qMode==='p'?' عرض سعر PDF':' حصر كميات PDF');
   if(qMode==='p')renderFurP();
 }
 $('cxModeQ').onclick=function(){setMode('q')};
