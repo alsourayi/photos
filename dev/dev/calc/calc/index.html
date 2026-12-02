@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>حاسبة مساحات الغرف</title>
+<style>
+:root{--g:#1f4e3d;--gd:#173b2e;--gold:#c9a227;--bg:#f5f3ee;--card:#fff;--ink:#222;--mut:#6b6657}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;padding:0 0 90px}
+header{background:var(--g);color:#fff;padding:16px 14px 14px;text-align:center}
+header h1{font-size:19px;font-weight:800}
+header p{font-size:12px;opacity:.85;margin-top:3px}
+main{max-width:480px;margin:0 auto;padding:12px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0001}
+.card h2{font-size:14.5px;color:var(--g);margin-bottom:10px;font-weight:800}
+label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:4px;font-weight:700}
+input,select{width:100%;padding:12px;border:1.5px solid #d8d2c4;border-radius:10px;font:inherit;font-size:16px;background:#fff;text-align:center}
+input:focus{outline:0;border-color:var(--g)}
+.row{display:flex;gap:8px}
+.row>div{flex:1}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;font-weight:800}
+#add{background:var(--g);color:#fff;width:100%;padding:13px;font-size:16px;margin-top:10px}
+#add:active{background:var(--gd)}
+.room{display:flex;align-items:center;gap:8px;background:#faf9f5;border:1px solid #e8e4d8;border-radius:10px;padding:9px 10px;margin-top:8px}
+.room .inf{flex:1;min-width:0}
+.room .nm{font-weight:800;font-size:14px;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .dm{font-size:12px;color:var(--mut);direction:ltr;text-align:right}
+.room .ar{font-weight:800;font-size:14px;white-space:nowrap}
+.room .del{background:#f3e7e7;color:#a33;width:34px;height:34px;border-radius:9px;font-size:15px;flex:none}
+.tot{display:flex;justify-content:space-between;align-items:center;padding:7px 2px;font-size:14.5px}
+.tot b{font-size:16px}
+.tot.big{border-top:2px solid var(--g);margin-top:6px;padding-top:10px}
+.tot.big b{color:var(--g);font-size:19px}
+.wast{display:flex;align-items:center;gap:8px}
+.wast input{width:70px;padding:8px}
+.wast span{font-size:12.5px;color:var(--mut)}
+#share{position:fixed;bottom:14px;right:14px;left:14px;max-width:452px;margin:0 auto;background:#25a244;color:#fff;padding:14px;font-size:16px;display:block;box-shadow:0 4px 14px #0003}
+#share:active{background:#1d8a38}
+#clr{background:none;color:#a33;font-size:12.5px;font-weight:700;margin-top:8px;text-decoration:underline}
+.empty{font-size:13px;color:var(--mut);text-align:center;padding:8px 0}
+u{text-decoration:none}
+</style>
+</head>
+<body>
+<header><h1>📐 حاسبة مساحات الغرف</h1><p>بورسلين وأرضيات · المساحة + نسبة الهدر</p></header>
+<main>
+<div class="card">
+<h2>إضافة غرفة</h2>
+<label>اسم الغرفة (اختياري)</label>
+<input id="nm" type="text" placeholder="مثال: غرفة الاجتماعات" autocomplete="off">
+<div class="row" style="margin-top:8px">
+<div><label>الطول (متر)</label><input id="ln" type="number" inputmode="decimal" step="any" min="0" placeholder="10"></div>
+<div><label>العرض (متر)</label><input id="wd" type="number" inputmode="decimal" step="any" min="0" placeholder="5"></div>
+</div>
+<button id="add">➕ إضافة</button>
+</div>
+<div class="card" id="listCard">
+<h2>الغرف</h2>
+<div id="list"><div class="empty">لا توجد غرف بعد</div></div>
+<button id="clr" hidden>مسح الكل</button>
+</div>
+<div class="card">
+<h2>الإجمالي</h2>
+<div class="tot"><span>إجمالي المساحة</span><b id="tArea">0 م²</b></div>
+<div class="tot"><span class="wast" style="padding:0"><span>نسبة الهدر</span><input id="wst" type="number" inputmode="decimal" step="any" min="0" value="10"><span>% = <u id="wArea">0</u> م²</span></span></div>
+<div class="tot big"><span>المساحة المطلوبة</span><b id="fArea">0 م²</b></div>
+</div>
+</main>
+<button id="share">💬 مشاركة النتيجة واتساب</button>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var rooms=[];try{rooms=JSON.parse(localStorage.getItem("calc_rooms")||"[]")}catch(e){rooms=[]}
+function save(){try{localStorage.setItem("calc_rooms",JSON.stringify(rooms))}catch(e){}}
+function num(v){var n=parseFloat(String(v).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(",","."));return isNaN(n)?0:n}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString("en-US")}
+function total(){var t=0;rooms.forEach(function(r){t+=r.l*r.w});return t}
+function render(){
+  var list=$("list");list.innerHTML="";
+  if(!rooms.length){list.innerHTML='<div class="empty">لا توجد غرف بعد</div>';$("clr").hidden=true}
+  else{$("clr").hidden=false;rooms.forEach(function(r,i){
+    var d=document.createElement("div");d.className="room";
+    var nm=r.n||("غرفة "+(i+1));
+    d.innerHTML='<div class="inf"><div class="nm"></div><div class="dm">'+fmt(r.l)+" × "+fmt(r.w)+" م"+'</div></div><div class="ar">'+fmt(r.l*r.w)+" م²"+'</div><button class="del" type="button" aria-label="حذف">✕</button>';
+    d.querySelector(".nm").textContent=nm;
+    d.querySelector(".del").onclick=function(){rooms.splice(i,1);save();render()};
+    list.appendChild(d);
+  })}
+  var t=total();
+  var wp=num($("wst").value);if(wp<0)wp=0;
+  var w=t*wp/100;
+  $("tArea").textContent=fmt(t)+" م²";
+  $("wArea").textContent=fmt(w);
+  $("fArea").textContent=fmt(t+w)+" م²";
+}
+$("add").onclick=function(){
+  var l=num($("ln").value),w=num($("wd").value);
+  if(!(l>0&&w>0)){$("ln").focus();return}
+  rooms.push({n:$("nm").value.trim(),l:l,w:w});
+  $("nm").value="";$("ln").value="";$("wd").value="";$("nm").focus();
+  save();render();
+};
+["ln","wd"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter")$("add").click()})});
+$("nm").addEventListener("keydown",function(e){if(e.key==="Enter")$("ln").focus()});
+$("wst").addEventListener("input",function(){try{localStorage.setItem("calc_waste",$("wst").value)}catch(e){}render()});
+$("clr").onclick=function(){if(confirm("مسح كل الغرف؟")){rooms=[];save();render()}};
+$("share").onclick=function(){
+  if(!rooms.length){alert("أضف غرفة واحدة على الأقل");return}
+  var t=total(),wp=num($("wst").value)||0,w=t*wp/100;
+  var L=["📐 حساب مساحات الأرضيات",""];
+  rooms.forEach(function(r,i){L.push((r.n||("غرفة "+(i+1)))+": "+fmt(r.l)+" × "+fmt(r.w)+" = "+fmt(r.l*r.w)+" م²")});
+  L.push("","إجمالي المساحة: "+fmt(t)+" م²","الهدر "+wp+"%: "+fmt(w)+" م²","المساحة المطلوبة: "+fmt(t+w)+" م²");
+  var text=L.join("\n");
+  if(navigator.share){navigator.share({text:text}).catch(function(){})}
+  else{window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}
+};
+var sv=null;try{sv=localStorage.getItem("calc_waste")}catch(e){}
+if(sv!=null&&sv!=="")$("wst").value=sv;
+render();
+})();
+</script>
+</body>
+</html>
