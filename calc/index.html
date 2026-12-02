@@ -419,7 +419,7 @@ $('cxClr').onclick=function(){if(confirm('مسح كل الأدوار والغر�
 $('cxUse').onclick=function(){
   var t=total(),wp=num($('cxW').value)||0,f=t*(1+wp/100);
   if(!(f>0)){alert('أضف غرفة واحدة على الأقل');return}
-  var it={desc:'أرضيات / بورسلين (حساب مساحات '+roomCount()+' غرفة في '+st.floors.length+' دور، هدر '+wp+'%)',model:'',size:'',color:'',unit:'م²',qty:Math.round(f*100)/100,price:0};
+  var it={desc:'أرضيات / بورسلين (حساب مساحات '+roomCount()+' غرفة في '+st.floors.length+' دور)',model:'',size:'',color:'',unit:'م²',qty:Math.round(f*100)/100,price:0};
   var ok=false;
   try{
     var KEY='photos-quote-v1';
@@ -551,11 +551,11 @@ function hasrUnits(wp,photo,notes,q){
   var srows=st.floors.filter(function(f){return f.rooms.length}).map(function(f){
     var a=fTotal(f);var aw=a*(1+wp/100);
     if(q.p){var lt=aw*tileP;carpetGrand+=lt;
-      return '<tr><td style="'+TD+'">'+escH(f.n)+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(aw)+'</td><td style="'+TD+';font-weight:700;color:#13294b">'+mon(lt)+'</td></tr>'}
+      return '<tr><td style="'+TD+'">'+escH(f.n)+'</td><td style="'+TD+'">'+arN(aw)+'</td><td style="'+TD+';font-weight:700;color:#13294b">'+mon(lt)+'</td></tr>'}
     return '<tr><td style="'+TD+'">'+escH(f.n)+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(aw)+'</td></tr>';
   }).join('');
   var ta=total();var taw=ta*(1+wp/100);
-  if(q.p)srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b;font-size:14px"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td><td style="'+TD+'">'+mon(carpetGrand)+' ريال</td></tr>';
+  if(q.p)srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b;font-size:14px"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(taw)+'</td><td style="'+TD+'">'+mon(carpetGrand)+' ريال</td></tr>';
   else srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td></tr>';
   var furGrandTop=0;
   if(q.p){var gmT=furGrandNorm();Object.keys(gmT).forEach(function(k){var pr=parseFloat((q.furP||{})[k]);if(!isNaN(pr)&&pr>0)furGrandTop+=gmT[k]*pr})}
@@ -572,8 +572,8 @@ function hasrUnits(wp,photo,notes,q){
     +sumTop
     +ph
     +'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin:14px 0 6px">ملخص مساحات بلاطات الموكيت</div>'
-    +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th>'+(q.p?'<th style="'+TH+'">إجمالي الموكيت</th>':'')+'</tr></thead><tbody>'+srows+'</tbody></table>'
-    +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.'+(q.p&&tileP?' سعر المتر: <b style=\'color:#13294b\'>'+mon(tileP)+' ريال</b>، ويُحسب الإجمالي على المساحة مع الهالك.':'')+'</div>'
+    +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th>'+(q.p?'<th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">إجمالي الموكيت</th>':'<th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th>')+'</tr></thead><tbody>'+srows+'</tbody></table>'
+    +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.'+(q.p&&tileP?' سعر المتر: <b style=\'color:#13294b\'>'+mon(tileP)+' ريال</b>.':'')+'</div>'
     +'</div>',kind:'blk',tid:'cov'});
   var gm=furGrandNorm();var ks=Object.keys(gm);
   var furGrand=0;
@@ -599,23 +599,28 @@ function hasrUnits(wp,photo,notes,q){
     if(!f.rooms.length)return;
     var tid='fl'+fi;
     U.push({h:'<div style="background:#13294b;color:#fff;font-size:15px;font-weight:800;padding:8px 12px">'+escH(f.n)+'</div>',kind:'bar',tid:tid});
-    var gc='<colgroup><col style="width:17%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:15.5%"><col style="width:16.5%"><col style="width:30%"></colgroup>';
-    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+gc+'<thead><tr><th style="'+TH+'">الغرفة</th><th style="'+TH+'">الطول (م)</th><th style="'+TH+'">العرض (م)</th><th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th><th style="'+TH+'">الأثاث</th></tr></thead></table>',kind:'thead',tid:tid});
+    var gc=q.p?'<colgroup><col style="width:20%"><col style="width:12%"><col style="width:12%"><col style="width:20%"><col style="width:36%"></colgroup>':'<colgroup><col style="width:17%"><col style="width:10.5%"><col style="width:10.5%"><col style="width:15.5%"><col style="width:16.5%"><col style="width:30%"></colgroup>';
+    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+gc+'<thead><tr><th style="'+TH+'">الغرفة</th><th style="'+TH+'">الطول (م)</th><th style="'+TH+'">العرض (م)</th>'+(q.p?'<th style="'+TH+'">مساحة بلاط الموكيت م²</th>':'<th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th>')+'<th style="'+TH+'">الأثاث</th></tr></thead></table>',kind:'thead',tid:tid});
     f.rooms.forEach(function(r,i){
       var nm='<td style="'+TD+';font-weight:700;color:#13294b">'+escH(r.n||('غرفة '+(i+1)))+'</td>';
       var fm={};var fo=[];(r.fur||[]).forEach(function(x){var k=normDesk(x.i);if(!k)return;if(!(k in fm))fo.push(k);fm[k]=(fm[k]||0)+(x.c||0)});
       var fur='<td style="'+TD+';text-align:right">'+fo.map(function(k){return '<div>• '+arD(fm[k])+' × '+escH(k)+'</div>'}).join('')+'</td>';
       var cells;
-      if(r.nc)cells=nm+'<td style="'+TD+'">—</td><td style="'+TD+'">—</td><td style="'+TD+'">لا يوجد سجاد</td><td style="'+TD+'">—</td>'+fur;
-      else{var a=r.l*r.w;cells=nm+'<td style="'+TD+'">'+arD(String(r.l))+'</td><td style="'+TD+'">'+arD(String(r.w))+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(a*(1+wp/100))+'</td>'+fur}
+      if(q.p){
+        if(r.nc)cells=nm+'<td style="'+TD+'">—</td><td style="'+TD+'">—</td><td style="'+TD+'">لا يوجد سجاد</td>'+fur;
+        else{var a2=r.l*r.w;cells=nm+'<td style="'+TD+'">'+arD(String(r.l))+'</td><td style="'+TD+'">'+arD(String(r.w))+'</td><td style="'+TD+'">'+arN(a2*(1+wp/100))+'</td>'+fur}
+      }else{
+        if(r.nc)cells=nm+'<td style="'+TD+'">—</td><td style="'+TD+'">—</td><td style="'+TD+'">لا يوجد سجاد</td><td style="'+TD+'">—</td>'+fur;
+        else{var a=r.l*r.w;cells=nm+'<td style="'+TD+'">'+arD(String(r.l))+'</td><td style="'+TD+'">'+arD(String(r.w))+'</td><td style="'+TD+'">'+arN(a)+'</td><td style="'+TD+'">'+arN(a*(1+wp/100))+'</td>'+fur}
+      }
       U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+gc+'<tbody><tr>'+cells+'</tr></tbody></table>',kind:'row',tid:tid});
     });
     var fa=fTotal(f);
-    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+gc+'<tbody><tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td colspan="3" style="'+TD+'">إجمالي '+escH(f.n)+'</td><td style="'+TD+'">'+arN(fa)+'</td><td style="'+TD+'">'+arN(fa*(1+wp/100))+'</td><td style="'+TD+'"></td></tr></tbody></table>',kind:'row',tid:tid});
+    U.push({h:'<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:-1px">'+gc+'<tbody><tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td colspan="3" style="'+TD+'">إجمالي '+escH(f.n)+'</td>'+(q.p?'<td style="'+TD+'">'+arN(fa*(1+wp/100))+'</td>':'<td style="'+TD+'">'+arN(fa)+'</td><td style="'+TD+'">'+arN(fa*(1+wp/100))+'</td>')+'<td style="'+TD+'"></td></tr></tbody></table>',kind:'row',tid:tid});
   });
   var N=[];
   N.push('المساحات المذكورة في هذا المستند هي مساحات بلاط الموكيت المطلوبة لكل غرفة ولكل دور.');
-  N.push('الأبعاد بالمتر والمساحة = الطول × العرض، والهالك '+arD(wp)+'% يُحسب على مساحة كل غرفة، والإجمالي مجموع الغرف.');
+  N.push(q.p?'الأبعاد بالمتر والمساحة = الطول × العرض، والإجمالي مجموع الغرف.':'الأبعاد بالمتر والمساحة = الطول × العرض، والهالك '+arD(wp)+'% يُحسب على مساحة كل غرفة، والإجمالي مجموع الغرف.');
   st.floors.forEach(function(f){f.rooms.forEach(function(r){if(r.nc)N.push(escH(r.n||'غرفة')+': لا يوجد موكيت، والمذكور أثاث فقط، ولذلك لا تدخل مساحته في الحساب.')})});
   String(notes||'').split('\n').forEach(function(sn){sn=sn.trim();if(sn)N.push(escH(sn))});
   N.push(q.p?'الكميات والأسعار تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسليم.':'الكميات تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسعير.');
