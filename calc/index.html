@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>حاسبة المساحات — السريع الدولية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@800&display=swap">
+<style>
+/* Layout: workbench — form column on the right (RTL), live A4 paper on the left; tabs on phones */
+:root{
+  --bg:#eaeef4; --panel:#ffffff; --ink:#15233b; --muted:#5d6a80; --line:#d5dce7; --field:#f6f8fb;
+  --navy:#13294b; --blue:#1f74b8; --red:#c21d38; --ok:#1d7a4f;
+  --font:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  --display:"Noto Kufi Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c121c; --panel:#151d2b; --ink:#e4e9f1; --muted:#97a3b6; --line:#2a3548; --field:#1b2536;
+  --navy:#8fb3e6; --blue:#5aa5e6; --red:#ef6b80; --ok:#5cc596; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c121c; --panel:#151d2b; --ink:#e4e9f1; --muted:#97a3b6; --line:#2a3548; --field:#1b2536;
+  --navy:#8fb3e6; --blue:#5aa5e6; --red:#ef6b80; --ok:#5cc596; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;direction:rtl;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar-in{max-width:1400px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;margin-inline-end:auto;min-width:0}
+.brand b{font-size:16px;color:var(--navy)}
+.brand span{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--field);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;display:inline-flex;gap:6px;align-items:center;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--blue)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:var(--panel)}
+.btn.accent{background:var(--red);border-color:var(--red);color:#fff}
+.btn.wa{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn svg{width:16px;height:16px;flex:none}
+.btn[disabled]{opacity:.55;cursor:progress}
+
+.tabs{display:none;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:4px;width:100%}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:7px;font-weight:600;cursor:pointer;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+.wrap{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(340px,440px) 1fr;gap:20px;align-items:start;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sec h2{margin:0;font-size:14px;color:var(--navy);display:flex;justify-content:space-between;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+label.f input,label.f select,label.f textarea{background:var(--field);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:14px;width:100%;min-width:0}
+label.f textarea{resize:vertical;min-height:110px;line-height:1.7}
+input[type=number]{font-variant-numeric:tabular-nums}
+.ltr{direction:ltr;text-align:right}
+.check{display:flex;align-items:center;gap:8px;font-size:13px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--field)}
+.item label.f input{background:var(--panel)}
+.item-h{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.item-h .no{background:var(--navy);color:var(--panel);border-radius:6px;padding:1px 8px;font-weight:700}
+.item-h .sum{margin-inline-start:auto;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.icon-btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.icon-btn:hover{color:var(--red);border-color:var(--red)}
+.icon-btn svg{width:15px;height:15px}
+.img-row{display:flex;align-items:center;gap:10px}
+.img-box{width:64px;height:64px;flex:none;border:1.5px dashed var(--line);border-radius:8px;background:var(--panel);display:grid;place-items:center;overflow:hidden;cursor:pointer;color:var(--muted)}
+.img-box img{width:100%;height:100%;object-fit:contain;background:#fff}
+.img-box svg{width:22px;height:22px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.img-box,.img-acts label.btn{position:relative}
+.img-box:focus-within,.img-acts label.btn:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.img-acts{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.img-acts .btn{padding:5px 10px;font-size:12px}
+.add{border:1.5px dashed var(--line);background:none;border-radius:10px;padding:10px;cursor:pointer;font-weight:600;color:var(--blue)}
+.add:hover{border-color:var(--blue)}
+.mini-tot{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.mini-tot .big{font-weight:700;font-size:15px;color:var(--navy)}
+
+.preview{position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);min-width:0}
+.scaler-box{overflow:hidden}
+.scaler{transform-origin:top right;width:794px}
+.hint{font-size:12px;color:var(--muted);margin:8px 2px 0}
+
+/* ===== The paper: always printed white, brand colors fixed ===== */
+.sheet{width:794px;min-height:1123px;background:#fff;color:#1b2740;font-family:var(--font);direction:rtl;position:relative;
+  display:flex;flex-direction:column;box-shadow:0 6px 28px rgba(15,30,60,.18);font-size:13px;line-height:1.5}
+.s-strip{height:8px;display:flex}
+.s-strip i{flex:1}
+.s-body{padding:20px 38px 0;display:flex;flex-direction:column;gap:13px;flex:1}
+.s-head{display:flex;justify-content:space-between;align-items:flex-start}
+.s-co b{display:block;font-size:19px;color:#13294b;font-weight:700}
+.s-co .en{color:#1f74b8;font-weight:700;font-size:12.5px;letter-spacing:0;direction:ltr;text-align:right}
+.s-co .loc{color:#5b6679;font-size:12px}
+.s-logo{width:220px;height:auto}
+.s-title{display:flex;align-items:center;gap:22px;margin-top:2px}
+.s-title .ln{flex:1;height:3px;border-radius:2px}
+.s-title .t{text-align:center}
+.s-title h1{margin:0;font-family:var(--display);font-weight:800;font-size:46px;line-height:1.25;color:#13294b}
+.s-title small{display:block;color:#c21d38;font-weight:700;font-size:12px;letter-spacing:4px;direction:ltr}
+.s-meta{border:1px solid #d6dde8;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.s-meta>div{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #e3e8f0;min-height:38px}
+.s-meta>div:nth-child(odd){border-left:1px solid #e3e8f0}
+.s-meta>div:nth-last-child(-n+2){border-bottom:0}
+.s-meta>div:nth-child(4n+1),.s-meta>div:nth-child(4n+2){background:#f5f7fa}
+.s-meta span{color:#6a7487;font-size:12px}
+.s-meta strong{font-weight:700;color:#13294b;font-size:14px}
+.s-box{border:1px solid #d6dde8;border-radius:8px;overflow:hidden}
+.s-box h3{margin:0;background:#13294b;color:#fff;font-size:14px;padding:8px 14px;font-weight:700}
+.s-client{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;padding:12px 14px}
+.s-client span{display:block;color:#6a7487;font-size:12px}
+.s-client strong{font-size:15px;color:#13294b}
+.s-tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.s-tbl th{background:#1f74b8;color:#fff;font-weight:700;padding:9px 10px;font-size:13px;text-align:center}
+.s-tbl th.d{text-align:right}
+.s-tbl td{padding:9px 10px;border-bottom:1px solid #e3e8f0;text-align:center;vertical-align:middle}
+.s-tbl tbody tr:nth-child(even) td{background:#f6f8fb}
+.s-tbl td.d{text-align:right}
+.s-tbl td.d b{display:block;font-size:14px;color:#13294b}
+.s-tbl td.d small{color:#6a7487;font-size:11.5px}
+.s-tbl td.m{direction:ltr;color:#4a5568}
+.s-tbl td.t{font-weight:700;color:#13294b}
+.s-tbl td.ph{width:78px;padding:5px}
+.s-tbl td.ph img{width:68px;height:68px;object-fit:contain;display:block;margin:auto;border-radius:6px;background:#fff;border:1px solid #e3e8f0}
+.s-tbl-wrap{border:1px solid #d6dde8;border-radius:8px;overflow:hidden}
+.s-sum{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.s-count{font-weight:700;color:#13294b;font-size:13px;margin-bottom:8px}
+.s-words{background:#fdf7e6;border:1px solid #efd9a2;border-radius:8px;padding:10px 14px}
+.s-words span{display:block;color:#a07a1f;font-size:12px}
+.s-words strong{color:#2b2b2b;font-size:13.5px;line-height:1.7}
+.s-tot{border:1px solid #d6dde8;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+.s-tot div{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #e3e8f0}
+.s-tot div.pre{background:#f5f7fa;font-weight:700}
+.s-tot div b{font-weight:700;color:#13294b}
+.s-tot div.grand{background:#13294b;color:#fff;font-size:16px;font-weight:700;border:0;padding:12px 14px}
+.s-tot div.grand b{color:#fff;font-size:17px}
+.s-terms .t-list{padding:8px 14px;display:flex;flex-direction:column;gap:2px;color:#2f3a4f;font-size:12.5px;line-height:1.8}
+.s-terms .t-row{display:flex;gap:8px;align-items:flex-start;direction:rtl;text-align:right}
+.s-terms .t-n{flex:none;min-width:18px;color:#1f74b8;font-weight:700}
+.s-terms .t-x{flex:1;min-width:0}
+.s-sign{display:grid;grid-template-columns:1fr 1fr;gap:60px;text-align:center;padding:4px 30px 0;margin-top:auto}
+.s-sign span{color:#6a7487;font-size:12px}
+.s-sign strong{display:block;font-size:14px;color:#13294b;margin-top:2px}
+.s-sign .line{border-top:1.5px dashed #b5bfcd;margin-top:36px;padding-top:6px;color:#8a94a6;font-size:12px}
+.s-foot{background:#13294b;color:#dbe4f2;font-size:11.5px;display:flex;justify-content:space-between;padding:10px 38px;margin-top:18px}
+.s-foot .ltrn{direction:ltr;unicode-bidi:plaintext}
+
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 18px;border-radius:10px;font-weight:600;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.busy{position:fixed;inset:0;background:rgba(10,18,30,.45);display:grid;place-items:center;z-index:30}
+.busy div{background:var(--panel);padding:16px 22px;border-radius:12px;font-weight:600}
+
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  .tabs{display:flex}
+  .preview{position:static}
+  body[data-tab="form"] .preview{display:none}
+  body[data-tab="preview"] .form{display:none}
+  .btn .lbl-long{display:none}
+}
+@media (max-width:420px){.grid3{grid-template-columns:1fr 1fr}.grid3 .qty{grid-column:span 2}}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  .bar,.form,.hint,.tabs,.toast,body::before{display:none!important}
+  .wrap{display:block;padding:0}
+  .preview{position:static;display:block!important}
+  .scaler{transform:none!important}
+  .scaler-box{height:auto!important;overflow:visible}
+  .sheet{box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#calcSec .cx-row{display:flex;gap:8px}#calcSec .cx-row>div{flex:1}
+#calcSec label.f{font-size:12px}
+#calcSec input{background:var(--field)}
+#calcSec .cx-fl{display:flex;flex-wrap:wrap;gap:6px}
+#calcSec .cx-chip{padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);font-weight:700;font-size:12.5px;cursor:pointer}
+#calcSec .cx-chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#calcSec .cx-chip.cx-addf{border-style:dashed;color:var(--blue)}
+#calcSec .cx-room{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+#calcSec .cx-room .i{flex:1;min-width:0}
+#calcSec .cx-room .n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#calcSec .cx-room .d{font-size:11.5px;color:var(--muted);direction:ltr;text-align:right}
+#calcSec .cx-room .a{font-weight:700;font-size:13px;white-space:nowrap}
+#calcSec .cx-del{border:0;background:#f3e7e7;color:#a33;width:30px;height:30px;border-radius:8px;cursor:pointer;flex:none}
+#calcSec .cx-tot{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+#calcSec .cx-big{border-top:2px solid var(--navy);padding-top:8px;font-weight:700}
+#calcSec .cx-big b{color:var(--navy);font-size:16px}
+#calcSec .cx-wst{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+#calcSec .cx-wst input{width:64px;padding:6px;text-align:center}
+#calcSec .cx-btns{display:flex;gap:8px}
+#calcSec .cx-btns .btn{flex:1;justify-content:center;text-align:center}
+#calcSec .cx-fwrap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:-2px 0 4px}
+#calcSec .cx-fchip{background:#eef3ef;border:1px solid #d8e2da;color:#1f4e3d;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+#calcSec .cx-fchip b{cursor:pointer;color:#a33}
+#calcSec .cx-fadd{display:flex;gap:5px;flex:1;min-width:170px}
+#calcSec .cx-fadd input{padding:6px 8px;font-size:12.5px}
+#calcSec .cx-fadd .fi{flex:2;min-width:0}
+#calcSec .cx-fadd .fc{flex:1;min-width:0}
+#calcSec .cx-fadd button{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+#calcSec .cx-delf{background:none;border:0;color:#a33;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;align-self:flex-start}
+.cwrap{max-width:720px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:14px}
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <button class="btn" id="cxBack" type="button">→ رجوع</button>
+  <div class="brand"><b>حاسبة المساحات</b><span>شركة السريع الدولية المحدودة</span></div>
+</div></header>
+<main class="cwrap">
+    <section class="sec" id="calcSec">
+      <h2>📐 حاسبة المساحات (غرف)</h2>
+      <div id="cxFloors" class="cx-fl"></div>
+      <button class="cx-delf" id="cxDelF" type="button" hidden>حذف هذا الدور</button>
+      <label class="f">اسم الغرفة (اختياري)<input id="cxNm" autocomplete="off" placeholder="مثال: غرفة الاجتماعات"></label>
+      <div class="cx-row">
+        <div><label class="f">الطول (متر)<input id="cxLn" type="number" inputmode="decimal" step="any" min="0"></label></div>
+        <div><label class="f">العرض (متر)<input id="cxWd" type="number" inputmode="decimal" step="any" min="0"></label></div>
+      </div>
+      <button class="add" id="cxAdd" type="button">➕ إضافة الغرفة للدور الحالي</button>
+      <div id="cxList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="cx-tot"><span id="cxSubL">مجموع الدور</span><b id="cxSub">0 م²</b></div>
+      <div class="cx-tot" id="cxSubFR" hidden><span>أثاث الدور</span><b id="cxSubF"></b></div>
+      <div class="cx-tot"><span>إجمالي كل الأدوار</span><b id="cxT">0 م²</b></div>
+      <div class="cx-tot" id="cxTFR" hidden><span>إجمالي الأثاث</span><b id="cxTF"></b></div>
+      <div class="cx-tot"><span class="cx-wst">نسبة الهدر <input id="cxW" type="number" inputmode="decimal" step="any" min="0" value="10"> % = <b id="cxWA">0</b> م²</span></div>
+      <div class="cx-tot cx-big"><span>المساحة المطلوبة</span><b id="cxF">0 م²</b></div>
+      <div class="cx-btns">
+        <button class="btn primary" id="cxUse" type="button">⤵ إضافة بند بالمساحة (م²)</button>
+        <button class="btn" id="cxShare" type="button">💬 مشاركة واتساب</button>
+      </div>
+      <button class="add" id="cxClr" type="button" style="color:var(--muted);border-style:solid;border-width:1px" hidden>مسح كل الغرف</button>
+    </section>
+</main>
+<script>
+let tT;function toast(m){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
+  t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,3500)}
+document.getElementById('cxBack').onclick=function(){try{if(window.parent!==window&&window.parent.__qClose){window.parent.__qClose();return}}catch(e){}history.back()};
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var ORDS=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+function fName(i){return i<ORDS.length?('الدور '+ORDS[i]):('دور '+(i+1))}
+var st=null;
+try{st=JSON.parse(localStorage.getItem('calc_floors')||'null')}catch(e){st=null}
+if(!st||!st.floors||!st.floors.length){
+  st={floors:[{rooms:[]}],active:0};
+  try{var old=JSON.parse(localStorage.getItem('calc_rooms')||'[]');if(old&&old.length){st.floors[0].rooms=old;localStorage.removeItem('calc_rooms')}}catch(e){}
+}
+st.floors.forEach(function(f,i){f.n=fName(i)});
+if(typeof st.active!=='number'||st.active>=st.floors.length)st.active=0;
+st.floors.forEach(function(f){f.rooms.forEach(function(r){if(!r.fur)r.fur=[]})});
+function save(){try{localStorage.setItem('calc_floors',JSON.stringify(st))}catch(e){}}
+function num(v){var n=parseFloat(String(v==null?'':v).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(',','.'));return isNaN(n)?0:n}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString('en-US')}
+function fTotal(f){var t=0;f.rooms.forEach(function(r){t+=r.l*r.w});return t}
+function total(){var t=0;st.floors.forEach(function(f){t+=fTotal(f)});return t}
+function roomCount(){var n=0;st.floors.forEach(function(f){n+=f.rooms.length});return n}
+function fFur(f){var m={};f.rooms.forEach(function(r){(r.fur||[]).forEach(function(x){var k=(x.i||'').trim();if(!k)return;m[k]=(m[k]||0)+(x.c||0)})});return m}
+function furGrand(){var m={};st.floors.forEach(function(f){var fm=fFur(f);Object.keys(fm).forEach(function(k){m[k]=(m[k]||0)+fm[k]})});return m}
+function furText(m){var p=[];Object.keys(m).forEach(function(k){p.push(m[k]+' '+k)});return p.join('، ')}
+function furCount(m){var n=0;Object.keys(m).forEach(function(k){n+=m[k]});return n}
+function render(){
+  var fl=$('cxFloors');fl.innerHTML='';
+  st.floors.forEach(function(f,i){
+    var b=document.createElement('button');b.type='button';b.className='cx-chip'+(i===st.active?' on':'');b.textContent=f.n;
+    b.onclick=function(){st.active=i;save();render()};fl.appendChild(b);
+  });
+  var af=document.createElement('button');af.type='button';af.className='cx-chip cx-addf';af.textContent='➕ إضافة دور';
+  af.onclick=function(){st.floors.push({rooms:[]});st.floors.forEach(function(f,i){f.n=fName(i)});st.active=st.floors.length-1;save();render()};
+  fl.appendChild(af);
+  $('cxDelF').hidden=st.floors.length<2;
+  var cur=st.floors[st.active];
+  var list=$('cxList');list.innerHTML='';
+  if(!cur.rooms.length){list.innerHTML='<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:4px">لا توجد غرف في هذا الدور</div>'}
+  cur.rooms.forEach(function(r,i){
+    var d=document.createElement('div');d.className='cx-room';
+    d.style.flexDirection='column';d.style.alignItems='stretch';
+    var head=document.createElement('div');
+    head.style.cssText='display:flex;align-items:center;gap:8px;width:100%';
+    head.innerHTML='<div class="i"><div class="n"></div><div class="d">'+fmt(r.l)+' × '+fmt(r.w)+' م</div></div><div class="a">'+fmt(r.l*r.w)+' م²</div><button class="cx-del" type="button" aria-label="حذف">✕</button>';
+    head.querySelector('.n').textContent=r.n||('غرفة '+(i+1));
+    head.querySelector('.cx-del').onclick=function(){cur.rooms.splice(i,1);save();render()};
+    d.appendChild(head);
+    if(r.fur.length){
+      var fw=document.createElement('div');fw.className='cx-fwrap';
+      r.fur.forEach(function(x,j){
+        var c=document.createElement('span');c.className='cx-fchip';
+        c.appendChild(document.createTextNode((x.c||0)+' '+(x.i||'')));
+        var xb=document.createElement('b');xb.textContent='✕';xb.title='حذف';
+        xb.onclick=function(){r.fur.splice(j,1);save();render()};
+        c.appendChild(xb);fw.appendChild(c);
+      });
+      d.appendChild(fw);
+    }
+    var fa=document.createElement('div');fa.className='cx-fadd';
+    fa.innerHTML='<input class="fi" placeholder="أثاث الغرفة: مثال مكتب" autocomplete="off"><input class="fc" type="number" inputmode="numeric" min="1" placeholder="العدد"><button type="button" aria-label="إضافة أثاث">➕</button>';
+    var fi=fa.querySelector('.fi'),fc=fa.querySelector('.fc'),fb=fa.querySelector('button');
+    fb.onclick=function(){
+      var it=fi.value.trim(),ct=Math.round(num(fc.value));
+      if(!it||!(ct>0)){fi.focus();return}
+      r.fur.push({i:it,c:ct});save();render();
+    };
+    fc.addEventListener('keydown',function(e){if(e.key==='Enter')fb.click()});
+    d.appendChild(fa);
+    list.appendChild(d);
+  });
+  $('cxSubL').textContent='مجموع '+cur.n;
+  $('cxSub').textContent=fmt(fTotal(cur))+' م²';
+  var fm=fFur(cur);
+  $('cxSubFR').hidden=!furCount(fm);
+  if(furCount(fm))$('cxSubF').textContent=furText(fm);
+  var t=total(),wp=num($('cxW').value);if(wp<0)wp=0;
+  var w=t*wp/100;
+  $('cxT').textContent=fmt(t)+' م²';
+  var gm=furGrand();
+  $('cxTFR').hidden=!furCount(gm);
+  if(furCount(gm))$('cxTF').textContent=furText(gm);
+  $('cxWA').textContent=fmt(w);
+  $('cxF').textContent=fmt(t+w)+' م²';
+  $('cxClr').hidden=!roomCount();
+}
+$('cxAdd').onclick=function(){
+  var l=num($('cxLn').value),w=num($('cxWd').value);
+  if(!(l>0&&w>0)){$('cxLn').focus();return}
+  st.floors[st.active].rooms.push({n:$('cxNm').value.trim(),l:l,w:w,fur:[]});
+  $('cxNm').value='';$('cxLn').value='';$('cxWd').value='';$('cxNm').focus();
+  save();render();
+};
+$('cxDelF').onclick=function(){
+  var cur=st.floors[st.active];
+  if(!confirm('حذف '+cur.n+' وكل غرفه ('+cur.rooms.length+')؟'))return;
+  st.floors.splice(st.active,1);
+  if(!st.floors.length)st.floors.push({rooms:[]});
+  st.floors.forEach(function(f,i){f.n=fName(i)});
+  if(st.active>=st.floors.length)st.active=st.floors.length-1;
+  save();render();
+};
+['cxLn','cxWd'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')$('cxAdd').click()})});
+$('cxNm').addEventListener('keydown',function(e){if(e.key==='Enter')$('cxLn').focus()});
+$('cxW').addEventListener('input',function(){try{localStorage.setItem('calc_waste',$('cxW').value)}catch(e){}render()});
+$('cxClr').onclick=function(){if(confirm('مسح كل الأدوار والغرف؟')){st={floors:[{rooms:[]}],active:0};st.floors[0].n=fName(0);save();render()}};
+$('cxUse').onclick=function(){
+  var t=total(),wp=num($('cxW').value)||0,f=t*(1+wp/100);
+  if(!(f>0)){alert('أضف غرفة واحدة على الأقل');return}
+  var it={desc:'أرضيات / بورسلين (حساب مساحات '+roomCount()+' غرفة في '+st.floors.length+' دور، هدر '+wp+'%)',model:'',size:'',color:'',unit:'م²',qty:Math.round(f*100)/100,price:0};
+  var ok=false;
+  try{
+    var KEY='photos-quote-v1';
+    var S=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(!S||!Array.isArray(S.items)){S={no:'',date:'',valid:7,rep:'',client:{name:'',org:'',phone:'',city:'جدة',del:'pct'},pDel:15,pVat:15,terms:'',area:'',sqm:0,fixed:0,instLabel:'التوصيل والتركيب',items:[]}}
+    var last=S.items[S.items.length-1];
+    if(S.items.length===1&&last&&!last.desc&&!(+last.price)&&!last.img)S.items.pop();
+    S.items.push(it);
+    localStorage.setItem(KEY,JSON.stringify(S));
+    localStorage.setItem('photos-quote-rev-v1',String(Date.now()));
+    ok=true;
+  }catch(e){}
+  if(ok){toast('أُضيف بند المساحة ('+fmt(f)+' م²) إلى عرض السعر')}
+  else{alert('المساحة المطلوبة: '+fmt(f)+' م²')}
+};
+$('cxShare').onclick=function(){
+  if(!roomCount()){alert('أضف غرفة واحدة على الأقل');return}
+  var t=total(),wp=num($('cxW').value)||0,w=t*wp/100;
+  var L=['📐 حساب مساحات الأرضيات',''];
+  st.floors.forEach(function(f){
+    if(!f.rooms.length)return;
+    L.push(f.n+':');
+    f.rooms.forEach(function(r,i){
+      L.push('- '+(r.n||('غرفة '+(i+1)))+': '+fmt(r.l)+' × '+fmt(r.w)+' = '+fmt(r.l*r.w)+' م²');
+      (r.fur||[]).forEach(function(x){L.push('  · '+(x.c||0)+' '+(x.i||''))});
+    });
+    L.push('مجموع '+f.n+': '+fmt(fTotal(f))+' م²');
+    var fm=fFur(f);
+    if(furCount(fm))L.push('أثاث '+f.n+': '+furText(fm));
+    L.push('');
+  });
+  L.push('إجمالي كل الأدوار: '+fmt(t)+' م²','الهدر '+wp+'%: '+fmt(w)+' م²','المساحة المطلوبة: '+fmt(t+w)+' م²');
+  var gm=furGrand();
+  if(furCount(gm))L.push('','إجمالي الأثاث: '+furText(gm));
+  var text=L.join('\n');
+  if(navigator.share){navigator.share({text:text}).catch(function(){})}
+  else{window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank')}
+};
+var sv=null;try{sv=localStorage.getItem('calc_waste')}catch(e){}
+if(sv!=null&&sv!=='')$('cxW').value=sv;
+render();
+})();
+
+</script>
+</body></html>
