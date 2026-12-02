@@ -99,7 +99,7 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
   <div class="preview" id="preview"><img id="pvImg" alt=""><button class="rm" id="pvRm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 
   <label>رقم الجوال <span class="req">*</span></label>
-  <input type="tel" id="fMob" placeholder="05xxxxxxxx" dir="rtl">
+  <input type="tel" id="fMob" placeholder="05xxxxxxxx" dir="ltr" inputmode="tel" style="text-align:right">
 
   <button class="big red" id="btnSave">حفظ الصورة وتسجيل الطلب</button>
   <button class="big green" id="btnWA">إرسال صورة الاستفسار على الواتس اب</button>
@@ -114,7 +114,7 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
   <div class="empty" id="emptyFol">لا توجد طلبات مسجلة بعد.<br>سجّل أول طلب من تبويب «طلب جديد».</div>
 </div>
 
-<div class="ver">استفسارات العملاء v1.2 · تعمل بدون إنترنت بعد أول فتح</div>
+<div class="ver">استفسارات العملاء v1.3 · تعمل بدون إنترنت بعد أول فتح</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -137,6 +137,16 @@ CHIPS.forEach(function(c){
 });
 function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,320)+'px'}
 $('fReq').addEventListener('input',function(){grow(this)});
+function normMob(v){
+  var s=String(v||'');
+  s=s.replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0)});
+  var d=s.replace(/\D/g,'');
+  if(d.indexOf('00966')===0)d='0'+d.slice(5);
+  else if(d.indexOf('966')===0)d='0'+d.slice(3);
+  else if(d.charAt(0)==='5')d='0'+d;
+  return d.slice(0,10);
+}
+$('fMob').addEventListener('input',function(){var n=normMob(this.value);if(this.value!==n)this.value=n});
 
 $('btnStudio').onclick=function(){window.open('https://alsourayi.github.io/photos/','_blank')};
 $('btnFile').onclick=function(){$('fImg').click()};
@@ -183,7 +193,7 @@ function readForm(){
     city:$('fCity').value,
     reg:$('fReg').value,
     req:$('fReq').value.trim(),
-    mob:$('fMob').value.trim().replace(/[\s-]/g,'')
+    mob:normMob($('fMob').value)
   };
 }
 function validate(d){
@@ -192,7 +202,7 @@ function validate(d){
   mark('fCl',!d.cl);
   mark('fReg',!d.reg);
   mark('fReq',!d.req);
-  var mobOk=/^(05\d{8}|\+?9665\d{8})$/.test(d.mob);
+  var mobOk=/^05\d{8}$/.test(d.mob);
   mark('fMob',!mobOk);
   if(!ok)toast('أكمل الحقول المطلوبة (*): العميل، المنطقة، الطلب، ورقم جوال صحيح');
   return ok;
@@ -206,7 +216,7 @@ function buildText(d){
   var L=['استفسار عميل جديد',''];
   if(d.co)L.push('الشركة: '+d.co);
   L.push('العميل: '+d.cl);
-  L.push('الجوال: '+d.mob);
+  L.push('الجوال: \u2066'+d.mob+'\u2069');
   L.push('المدينة: '+d.city+(d.reg?' - '+d.reg:''));
   L.push('');
   L.push('الطلب:');
@@ -278,7 +288,7 @@ function renderCard(d,imgData){
     x.fillStyle='#fff';x.font=F(600,30);
     x.fillText('رقم الجوال',W-m-30,y+54);
     x.font=F(800,74);x.textAlign='center';
-    x.fillText(d.mob,W/2,y+132);
+    var pd=x.direction;x.direction='ltr';x.fillText(normMob(d.mob),W/2,y+132);x.direction=pd;
     y+=phoneH+gap;
     x.fillStyle=BLUE;rr(m,y,cw,footH,28);
     x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
@@ -295,7 +305,7 @@ function download(blob,name){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name||'inquiry.jpg';
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);
 }
-function loadAll(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}}
+function loadAll(){try{var a=JSON.parse(localStorage.getItem(LS)||'[]');a.forEach(function(it){it.mob=normMob(it.mob)});return a}catch(e){return[]}}
 function saveAll(a){try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){toast('مساحة التخزين ممتلئة: سُجل الطلب بدون صورة مرفقة')}}
 function updCount(){$('folCount').textContent=loadAll().length}
 
