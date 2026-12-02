@@ -106,7 +106,7 @@ function renderQuick(){
   var on=(!gq&&!gc&&!(L&&L.dataset.p1view));
   quick.style.display=on?"block":"none";if(!on)return;
   quick.innerHTML="";
-  if(RS.length){var h=document.createElement("div");h.className="p1qh";h.textContent="آخر عمليات البحث";quick.appendChild(h);
+  if(false&&RS.length){var h=document.createElement("div");h.className="p1qh";h.textContent="آخر عمليات البحث";quick.appendChild(h);
     var w=document.createElement("div");w.className="p1chips";
     RS.forEach(function(t){var b=document.createElement("button");b.type="button";b.className="p1chip";b.textContent=t;
       b.onclick=function(){AS("gQ",t);$("gq").value=t;AS("gCat","");AS("gCatS","");window.__p1SetHit();var rg=AG("renderGallery")||window.renderGallery;if(rg)rg()};w.appendChild(b)});
