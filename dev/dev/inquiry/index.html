@@ -277,8 +277,8 @@ function renderCard(d,imgData){
     x.textAlign='right';x.textBaseline='alphabetic';
     x.fillStyle='#fff';x.font=F(600,30);
     x.fillText('رقم الجوال',W-m-30,y+54);
-    x.font=F(800,74);
-    x.fillText(d.mob,W-m-30,y+132);
+    x.font=F(800,74);x.textAlign='center';
+    x.fillText(d.mob,W/2,y+132);
     y+=phoneH+gap;
     x.fillStyle=BLUE;rr(m,y,cw,footH,28);
     x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
