@@ -465,7 +465,7 @@ window.__p1FavView=favView;
 function uniqPK(arr){var seen={},out=[];arr.forEach(function(o){var k=o.s+"|"+o.c+"|"+codeOfN(o.n);if(seen[k])return;seen[k]=1;out.push(o)});return out}
 function secRow(icon,title,count,fn){
   var d=document.createElement("div");d.className="rakd p1sec";
-  d.innerHTML="<b></b><i></i>";d.firstChild.textContent=icon+" "+title;d.lastChild.textContent=count+" صنف";
+  d.innerHTML="<b></b><i></i>";d.firstChild.innerHTML=icon+" "+title;d.lastChild.textContent=count+" صنف";
   d.onclick=fn;return d;
 }
 function renderSecs(){
@@ -505,6 +505,7 @@ function css2(){
   ".p1b svg,.p1chip svg{width:15px;height:15px;vertical-align:-2px}",
   ".p1qc svg{width:14px;height:14px;vertical-align:-2px}",
   "#backTitle svg{width:18px;height:18px;vertical-align:-3px}",
+  ".p1sec b svg{width:18px;height:18px;vertical-align:-3px}",
   ".p1b.q{background:#0b4a8f!important;color:#fff!important;border-color:#0b4a8f!important}",
   "#ov{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}",
   ".p1sec{background:#fff;border:1.5px solid #e0d9c4;color:#1f4e3d}",
