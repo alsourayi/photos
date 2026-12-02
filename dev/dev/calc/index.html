@@ -349,14 +349,13 @@ $('cxUse').onclick=function(){
   try{
     var KEY='photos-quote-v1';
     var S=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(S&&Array.isArray(S.items)){
-      var last=S.items[S.items.length-1];
-      if(S.items.length===1&&last&&!last.desc&&!(+last.price)&&!last.img)S.items.pop();
-      S.items.push(it);
-      localStorage.setItem(KEY,JSON.stringify(S));
-      localStorage.setItem('photos-quote-rev-v1',String(Date.now()));
-      ok=true;
-    }
+    if(!S||!Array.isArray(S.items)){S={no:'',date:'',valid:7,rep:'',client:{name:'',org:'',phone:'',city:'جدة',del:'pct'},pDel:15,pVat:15,terms:'',area:'',sqm:0,fixed:0,instLabel:'التوصيل والتركيب',items:[]}}
+    var last=S.items[S.items.length-1];
+    if(S.items.length===1&&last&&!last.desc&&!(+last.price)&&!last.img)S.items.pop();
+    S.items.push(it);
+    localStorage.setItem(KEY,JSON.stringify(S));
+    localStorage.setItem('photos-quote-rev-v1',String(Date.now()));
+    ok=true;
   }catch(e){}
   if(ok){toast('أُضيف بند المساحة ('+fmt(f)+' م²) إلى عرض السعر')}
   else{alert('المساحة المطلوبة: '+fmt(f)+' م²')}
