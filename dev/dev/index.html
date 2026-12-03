@@ -1214,6 +1214,7 @@ $('rvShare').addEventListener('click',function(){
  },'image/jpeg',0.9);
 });
 window.addEventListener('resize',fitStage);
+window.__rv={state:function(){return{tpl:curTpl?curTpl.n:null,room:!!roomImg,tile:!!tileImg,tex:!!texQt,err:window.__rvErr||null}},render:function(){try{render();window.__rvErr=null}catch(e){window.__rvErr=String(e&&e.stack||e)}}};
 })();
 </script>
 </body>
