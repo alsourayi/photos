@@ -43,7 +43,7 @@ button{cursor:pointer;font-family:inherit}
 .btn.small{padding:3px 10px;font-size:12px;border-radius:6px}
 #bar{max-width:860px;margin:0 auto 14px;display:flex;gap:10px;justify-content:center;align-items:center}
 #sheetWrap{display:block;overflow:hidden;padding:10px 0 40px}
-#sheetScaler{width:794px;margin:0 auto;transform-origin:top center}
+#sheetScaler{width:794px;margin:0;transform-origin:top right}
 #sheet{background:#fff;width:794px;height:1123px;position:relative;direction:rtl;box-shadow:0 2px 14px #0002;font-family:"Noto Naskh Arabic",serif}
 #sheet .abs{position:absolute}
 .ltr{direction:ltr;unicode-bidi:isolate}
@@ -243,12 +243,15 @@ if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch
 
 function fitSheet(){
   const wrap=$("sheetWrap"),sc=$("sheetScaler"),sheet=$("sheet");
-  const w=wrap.clientWidth||window.innerWidth;
-  const k=Math.min(1,w/794);
-  sc.style.transform=k<1?"scale("+k+")":"";
+  const vw=Math.min(document.documentElement.clientWidth||1e9,window.innerWidth||1e9,(window.visualViewport&&window.visualViewport.width)||1e9);
+  const avail=Math.min(wrap.clientWidth>0?wrap.clientWidth:vw,vw);
+  const k=Math.min(1,avail/794);
+  if(k<1){sc.style.transform="scale("+k+")";sc.style.marginLeft="0";sc.style.marginRight="0";}
+  else{sc.style.transform="";sc.style.marginLeft="auto";sc.style.marginRight="auto";}
   sc.style.height=(sheet.offsetHeight*k)+"px";
 }
 window.addEventListener("resize",fitSheet);
+if(window.visualViewport)visualViewport.addEventListener("resize",fitSheet);
 function grow(t){t.style.height="auto";t.style.height=Math.max(30,t.scrollHeight)+"px"}
 function fillForm(){
   $("fDate").value=S.date;$("fNo").value=S.no;$("fClient").value=S.client;$("fReqNo").value=S.reqNo;
