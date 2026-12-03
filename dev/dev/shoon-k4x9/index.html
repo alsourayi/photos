@@ -261,7 +261,8 @@ $("bPdf").onclick=async()=>{
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
     pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",0,0,210,297);
     pdf.save("عرض سعر "+(S.no||"")+".pdf");
-    localStorage.setItem(NOKEY,String(parseInt(S.no,10)||S.no));
+    const n=parseInt(S.no,10);
+    if(!isNaN(n)){localStorage.setItem(NOKEY,String(n));S.no=String(n+1);$("fNo").value=S.no;sync();}
   }catch(e){alert("تعذر إنشاء PDF: "+(e&&e.message||e))}
   b.disabled=false;b.textContent=old;
 };
