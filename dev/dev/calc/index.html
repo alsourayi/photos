@@ -559,7 +559,7 @@ function hasrUnits(wp,photo,notes,q){
   }).join('');
   var ta=total();var taw=ta*(1+wp/100);var billedQty=round5(taw);if(q.p&&hasTP)carpetGrand=billedQty*tileP;
   if(q.p)srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b;font-size:14px"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(billedQty)+'</td><td style="'+TD+'">'+(hasTP?mon(carpetGrand)+' ريال':'—')+'</td></tr>';
-  else srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td></tr>';
+  else{srows+='<tr style="background:#fbe9ec;font-weight:800;color:#13294b"><td style="'+TD+'">الإجمالي</td><td style="'+TD+'">'+arN(ta)+'</td><td style="'+TD+'">'+arN(taw)+'</td></tr>';srows+='<tr style="background:#e8f2ec;font-weight:800;color:#13294b"><td style="'+TD+'">الكمية النهائية للموكيت (تقريب لأعلى لمضاعف 5 م²)</td><td style="'+TD+'" colspan="2">'+arD(billedQty)+' م²</td></tr>'}
   var furGrandTop=0;
   if(q.p){var gmT=furGrandNorm();Object.keys(gmT).forEach(function(k){var pr=parseFloat((q.furP||{})[k]);if(!isNaN(pr)&&pr>0)furGrandTop+=gmT[k]*pr})}
   var cardA='<td style="border:1px solid #c9d4e0;background:#eef2f7;padding:10px 6px;text-align:center"><div style="font-size:12px;color:#13294b;font-weight:700;margin-bottom:4px">\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u0648\u0643\u064a\u062a'+(q.tileT?' ('+escH(q.tileT)+')':'')+'</div><div style="font-size:15.5px;font-weight:800;color:#13294b">'+(hasTP?mon(carpetGrand)+' \u0631\u064a\u0627\u0644':'—')+'</div></td>';
@@ -577,7 +577,7 @@ function hasrUnits(wp,photo,notes,q){
     +ph
     +'<div style="text-align:right;font-size:15px;font-weight:800;color:#13294b;margin:14px 0 6px">ملخص مساحات بلاطات الموكيت</div>'
     +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">الدور</th>'+(q.p?'<th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">إجمالي الموكيت</th>':'<th style="'+TH+'">مساحة بلاط الموكيت م²</th><th style="'+TH+'">بلاط الموكيت مع هالك '+arD(wp)+'% م²</th>')+'</tr></thead><tbody>'+srows+'</tbody></table>'
-    +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.'+(q.p&&tileP?' سعر المتر: <b style=\'color:#13294b\'>'+mon(tileP)+' ريال</b>.':'')+(q.p&&hasTP?' الكمية النهائية للموكيت تُقرّب لأعلى إلى أقرب مضاعف 5 م².':'')+'</div>'
+    +'<div style="text-align:right;font-size:11px;color:#555;margin-top:5px">المساحات المذكورة هي مساحات بلاط الموكيت المطلوبة.'+(q.p&&tileP?' سعر المتر: <b style=\'color:#13294b\'>'+mon(tileP)+' ريال</b>.':'')+(q.p&&hasTP?' الكمية النهائية للموكيت تُقرّب لأعلى إلى أقرب مضاعف 5 م².':'')+(!q.p?' الكمية النهائية للموكيت تُقرّب لأعلى إلى أقرب مضاعف 5 م².':'')+'</div>'
     +'</div>',kind:'blk',tid:'cov'});
   var gm=furGrandNorm();var ks=Object.keys(gm);
   var furGrand=0;
@@ -633,6 +633,7 @@ function hasrUnits(wp,photo,notes,q){
   N.push('المساحات المذكورة في هذا المستند هي مساحات بلاط الموكيت المطلوبة لكل غرفة ولكل دور.');
   N.push(q.p?'الأبعاد بالمتر والمساحة = الطول × العرض، والإجمالي مجموع الغرف.':'الأبعاد بالمتر والمساحة = الطول × العرض، والهالك '+arD(wp)+'% يُحسب على مساحة كل غرفة، والإجمالي مجموع الغرف.');
   if(q.p&&hasTP)N.push('كمية الموكيت المحتسبة في هذا العرض = '+arD(billedQty)+' م² (تُقرّب الكمية النهائية لأعلى إلى أقرب مضاعف 5 م²).');
+  if(!q.p)N.push('كمية الموكيت النهائية = '+arD(billedQty)+' م² (تُقرّب لأعلى إلى أقرب مضاعف 5 م²).');
   st.floors.forEach(function(f){f.rooms.forEach(function(r){if(r.nc)N.push(escH(r.n||'غرفة')+': لا يوجد موكيت، والمذكور أثاث فقط، ولذلك لا تدخل مساحته في الحساب.')})});
   String(notes||'').split('\n').forEach(function(sn){sn=sn.trim();if(sn)N.push(escH(sn))});
   N.push(q.p?'الكميات والأسعار تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسليم.':'الكميات تقديرية حسب البيانات المرسلة، وتحتاج مراجعة قبل التسعير.');
