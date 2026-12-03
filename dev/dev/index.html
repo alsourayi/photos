@@ -1164,8 +1164,8 @@ function pickTpl(t){
  else loadImg(t.img).then(function(im){t._img=im;roomImg=im;render()}).catch(function(){msg('تعذر تحميل صورة الغرفة')});
 }
 function openRv(){
- var it=(window.LIST&&LIST.length)?LIST[IDX]:null;
- if(!it||!it.id)return;
+ var it=null;try{if(typeof LIST!=="undefined"&&LIST&&LIST.length)it=LIST[IDX];}catch(e){}
+ if(!it||!it.id){msg("تعذر فتح الميزة لهذا الصنف");return}
  lastIt=it;
  rv.hidden=false;
  loadImg('https://lh3.googleusercontent.com/d/'+it.id+'=s1600').then(function(im){
