@@ -474,7 +474,9 @@ function renderSecs(){
   if(gq||gc||!L||L.dataset.p1view)return;
   var g=AG("G")||{},items=(g.items||[]).filter(function(o){return !(AG("HID")||{has:function(){return false}}).has(o.i)});
   var secs=[];
-  var newest=uniqPK(items.slice().sort(function(a,b){return String(b.t||"").localeCompare(String(a.t||""))})).slice(0,40);
+  var _isD=function(t){return /^20\d\d-\d\d-\d\d$/.test(String(t||""))},_dated=items.filter(function(x){return _isD(x.t)}),_maxT=_dated.reduce(function(m,x){return x.t>m?x.t:m},"2000-01-01"),_p=_maxT.split("-"),_cut=new Date(+_p[0],+_p[1]-1,+_p[2]);_cut.setDate(_cut.getDate()-6);
+  var _cutS=_cut.getFullYear()+"-"+String(_cut.getMonth()+1).padStart(2,"0")+"-"+String(_cut.getDate()).padStart(2,"0");
+  var newest=uniqPK(_dated.filter(function(x){return x.t>=_cutS}).sort(function(a,b){return String(b.t).localeCompare(String(a.t))})).slice(0,40);
   if(newest.length)secs.push(secRow(ICO.spark,"أحدث الأصناف",newest.length,function(){gridView("أحدث الأصناف",newest)}));
   var OFF=(g.offers||[]).map(function(x){return String(x).trim()});
   if(OFF.length){var off=items.filter(function(o){var c=codeOfN(o.n);return OFF.some(function(x){return c===x||c.indexOf(x+"-")===0})});
