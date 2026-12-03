@@ -39,7 +39,8 @@ button{cursor:pointer;font-family:inherit}
 .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy);padding:6px 14px;font-size:13px}
 .btn.small{padding:3px 10px;font-size:12px;border-radius:6px}
 #bar{max-width:860px;margin:0 auto 14px;display:flex;gap:10px;justify-content:center;align-items:center}
-#sheetWrap{display:flex;justify-content:center;padding:10px 0 40px}
+#sheetWrap{display:block;overflow:hidden;padding:10px 0 40px}
+#sheetScaler{width:794px;margin:0 auto;transform-origin:top center}
 #sheet{background:#fff;width:794px;height:1123px;position:relative;direction:rtl;box-shadow:0 2px 14px #0002;font-family:"Noto Naskh Arabic",serif}
 #sheet .abs{position:absolute}
 .ltr{direction:ltr;unicode-bidi:isolate}
@@ -123,6 +124,7 @@ table{border-collapse:collapse}
 </div>
 
 <div id="sheetWrap">
+<div id="sheetScaler">
 <div id="sheet">
   <img class="abs" id="sLogo" style="left:57px;top:116px;width:211px;height:60px" alt="">
   <div class="abs" style="right:43px;top:99px;text-align:right;line-height:1.15">
@@ -155,6 +157,7 @@ table{border-collapse:collapse}
     <div style="margin-top:4px">حسين سند</div>
   </div>
   <div id="foot" class="abs" style="left:0;top:1043px;width:100%">شركة السريع الدولية المحدودة &nbsp;|&nbsp; <span class="ltr">www.alsourayi-intl.com</span></div>
+</div>
 </div>
 </div>
 
@@ -233,6 +236,14 @@ function renderSavedList(){
   });
 }
 
+function fitSheet(){
+  const wrap=$("sheetWrap"),sc=$("sheetScaler"),sheet=$("sheet");
+  const w=wrap.clientWidth||window.innerWidth;
+  const k=Math.min(1,w/794);
+  sc.style.transform=k<1?"scale("+k+")":"";
+  sc.style.height=(sheet.offsetHeight*k)+"px";
+}
+window.addEventListener("resize",fitSheet);
 function grow(t){t.style.height="auto";t.style.height=Math.max(30,t.scrollHeight)+"px"}
 function fillForm(){
   $("fDate").value=S.date;$("fNo").value=S.no;$("fClient").value=S.client;$("fReqNo").value=S.reqNo;
@@ -315,6 +326,7 @@ function render(){
     "<tr class='fin'><td class='lb' style='background:var(--navy);color:#fff'>الإجمالي النهائي شامل الضريبة</td><td class='vl ltr' style='font-weight:700'>"+money(grand)+" ر.س</td></tr>";
   $("termsBody").innerHTML=S.terms.map((t,i)=>"<div class='tr'><span class='ltr'>"+(i+1)+"</span>. "+esc(t.replace("{days}",days).replace("{pay}",S.pay))+"</div>").join("");
   $("termsBody").lastChild&&( $("termsBody").lastChild.style.borderBottom="0");
+  fitSheet();
 }
 function sync(){readStatic();render();if(curId&&quotes[curId]){quotes[curId].data=S;quotes[curId].savedAt=Date.now();saveQuotes();}}
 ["fDate","fNo","fClient","fReqNo","fReqName","fPay","fValid","fTo","fIntro","fDisc"].forEach(id=>$(id).oninput=sync);
