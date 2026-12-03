@@ -1010,8 +1010,8 @@ pb.onclick=async()=>{const old=pb.textContent;pb.disabled=true;try{
 .rv-top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#205442;color:#fff}
 .rv-top b{flex:1;text-align:center;font-size:16px}
 .rv-top button{background:#C7A64B;color:#205442;border:0;border-radius:10px;padding:8px 14px;font-weight:700;font-family:inherit}
-.rv-tpls{display:flex;gap:8px;padding:8px 12px;overflow-x:auto;background:#fff;border-bottom:1px solid #e3e0d5}
-.rv-tpl{flex:0 0 auto;border:2px solid transparent;border-radius:10px;padding:2px;background:#fff;cursor:pointer}
+.rv-tpls{display:flex;gap:8px;padding:8px 12px;overflow-x:auto;background:#fff;border-bottom:1px solid #e3e0d5;align-items:flex-start}
+.rv-tpl{flex:0 0 auto!important;width:auto!important;max-width:100px;border:2px solid transparent;border-radius:10px;padding:2px;background:#fff;cursor:pointer;text-align:center}
 .rv-tpl.on{border-color:#205442}
 .rv-tpl img{display:block;width:86px;height:60px;object-fit:cover;border-radius:7px}
 .rv-tpl span{display:block;font-size:11px;text-align:center;color:#205442;padding-top:2px}
@@ -1070,7 +1070,7 @@ function homo(src,dst){ // src,dst: 4 points each; returns c such that dst=H(src
  for(var i=0;i<4;i++){var x=src[i][0],y=src[i][1],u=dst[i][0],v=dst[i][1];
   A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
   A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
- return htm(A,b);
+ return htm(A,b).concat([1]);
 }
 function hp(c,x,y){var w=c[6]*x+c[7]*y+c[8]||1e-12;return[(c[0]*x+c[1]*y+c[2])/w,(c[3]*x+c[4]*y+c[5])/w]}
 
