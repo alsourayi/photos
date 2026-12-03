@@ -49,7 +49,7 @@ table{border-collapse:collapse}
 #intro .sal{font-size:10.5px;margin-top:6px}
 #intro .body{font-size:10.5px;line-height:17px;margin-top:1px}
 #tItems{font-size:12.5px}
-#tItems th{background:var(--navy);color:#fff;font-size:10.5px;font-weight:700;border:1px solid var(--bord);height:33px;box-sizing:border-box;padding:1px 3px;line-height:12px}
+#tItems th{background:var(--navy);color:#fff;font-size:9.5px;font-weight:700;border:1px solid var(--bord);height:33px;box-sizing:border-box;padding:1px 3px;line-height:12px}
 #tItems td{border:1px solid var(--bord);padding:4px 6px;vertical-align:middle}
 #tItems td.num{text-align:center;white-space:nowrap}
 #tItems td.desc{text-align:right;line-height:27px}
@@ -122,7 +122,7 @@ table{border-collapse:collapse}
   <table id="tItems" class="abs" style="left:41px;top:409px;width:713px">
     <colgroup><col style="width:34px"><col style="width:222px"><col style="width:53px"><col style="width:64px"><col style="width:76px"><col style="width:88px"><col style="width:76px"><col style="width:100px"></colgroup>
     <thead><tr>
-      <th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة<br>(ر.س)</th><th>الإجمالي قبل الضريبة<br>(ر.س)</th><th>ضريبة القيمة<br>المضافة 15%<br>(ر.س)</th><th>الإجمالي شامل<br>الضريبة<br>(ر.س)</th>
+      <th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة<br>(ر.س)</th><th>الإجمالي قبل الضريبة<br>(ر.س)</th><th>ضريبة القيمة<br>المضافة 15%</th><th>الإجمالي شامل الضريبة<br>(ر.س)</th>
     </tr></thead>
     <tbody id="itemsBody"></tbody>
   </table>
@@ -235,8 +235,8 @@ function render(){
   });
   ib.innerHTML=h;
   // fill empty rows so the table bottom lands at ~y725 of the sheet
-  const tbl=$("tItems"),top=409,TARGET=725;
-  let cur=tbl.offsetHeight,n=Math.max(0,Math.floor((TARGET-top-cur)/24.8));
+  const tbl=$("tItems"),top=409,TARGET=724;
+  let cur=tbl.offsetHeight,n=Math.max(0,Math.round((TARGET-top-cur)/25));
   for(let i=0;i<n;i++){
     const tr=document.createElement("tr");tr.className="emp"+((i===4||i===6)?" sh":"");
     tr.innerHTML="<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>";
