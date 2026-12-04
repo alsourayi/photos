@@ -3,7 +3,7 @@ const SRC=(document.currentScript&&document.currentScript.src)||"";
 const PAGE=SRC.replace(/quote\.js.*$/,"quote/index.html?v=14");
 const CPAGE=SRC.replace(/quote\.js.*$/,"calc/index.html?v=10");
 const $$=id=>document.getElementById(id);
-document.body.insertAdjacentHTML("beforeend",'<div id="qtg" hidden style="position:fixed;top:0;left:0;right:0;height:44px;z-index:61;background:#F3F2ED;display:flex;direction:rtl;gap:6px;padding:5px 10px;box-sizing:border-box;border-bottom:1px solid #e3ddc9"><button type="button" id="qtgQ">عرض سعر</button><button type="button" id="qtgC">حاسبة</button></div><div id="qov" hidden style="position:fixed;inset:44px 0 0 0;z-index:60;background:#fff"><iframe id="qfr" title="عرض سعر" style="border:0;width:100%;height:100%;display:block"></iframe></div><div id="cov" hidden style="position:fixed;inset:44px 0 0 0;z-index:60;background:#fff"><iframe id="cfr" title="حاسبة المساحات" style="border:0;width:100%;height:100%;display:block"></iframe></div>');
+document.body.insertAdjacentHTML("beforeend",'<div id="qtg" hidden style="position:fixed;top:0;left:0;right:0;height:44px;z-index:61;background:#F3F2ED;display:none;direction:rtl;gap:6px;padding:5px 10px;box-sizing:border-box;border-bottom:1px solid #e3ddc9"><button type="button" id="qtgQ">عرض سعر</button><button type="button" id="qtgC">حاسبة</button></div><div id="qov" hidden style="position:fixed;inset:44px 0 0 0;z-index:60;background:#fff"><iframe id="qfr" title="عرض سعر" style="border:0;width:100%;height:100%;display:block"></iframe></div><div id="cov" hidden style="position:fixed;inset:44px 0 0 0;z-index:60;background:#fff"><iframe id="cfr" title="حاسبة المساحات" style="border:0;width:100%;height:100%;display:block"></iframe></div>');
 const AD={"٠":0,"١":1,"٢":2,"٣":3,"٤":4,"٥":5,"٦":6,"٧":7,"٨":8,"٩":9,"۰":0,"۱":1,"۲":2,"۳":3,"۴":4,"۵":5,"۶":6,"۷":7,"۸":8,"۹":9};
 const normQ=s=>String(s||"").replace(/[٠-٩۰-۹]/g,d=>AD[d]).toLowerCase();
 const toks=s=>normQ(s).split(/[^a-z0-9\u0600-\u06ff]+/).filter(Boolean);
@@ -15,11 +15,11 @@ function codeMatch(q,code){const qt=toks(q).map(z),ct=toks(code).map(z);if(!qt.l
   return 0}
 function prods(q){q=String(q||"").trim();if(!q)return[];const nq=normQ(q);const plain=nq.replace(/\s/g,"");const seen=new Set(),out=[];for(const o of G.items){if(HID.has(o.i))continue;if(o.s==="بلاطات موكيت")continue;const code=codeOf(o.n);let sc=codeMatch(q,code);if(!sc&&(String(o.c).includes(q.trim())||code.toLowerCase().replace(/\s/g,"").includes(plain)))sc=1;if(!sc)continue;const k=PK(o);if(seen.has(k))continue;seen.add(k);out.push({id:o.i,name:o.n,cat:o.c,label:code,sc})}out.sort((a,b)=>b.sc-a.sc);return out.slice(0,40)}
 window.__catalog={thumbUrl:(id,w)=>thumbUrl(id,w),rowsFor:n=>rowsFor(n),search:prods};
-function tg(w){$$("qtg").hidden=false;[["qtgQ","q"],["qtgC","c"]].forEach(([id,k])=>{const b=$$(id);b.style.cssText="flex:1;height:34px;margin:0;padding:0;line-height:34px;border-radius:10px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;"+(k===w?"background:#205442;color:#fff;border:1px solid #205442":"background:#fff;color:#205442;border:1px solid #d8d2bd")})}
+function tg(w){$$("qtg").hidden=false;$$("qtg").style.display="flex";[["qtgQ","q"],["qtgC","c"]].forEach(([id,k])=>{const b=$$(id);b.style.cssText="flex:1;height:34px;margin:0;padding:0;line-height:34px;border-radius:10px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;"+(k===w?"background:#205442;color:#fff;border:1px solid #205442":"background:#fff;color:#205442;border:1px solid #d8d2bd")})}
 function openQ(items){const ov=$$("qov"),fr=$$("qfr");$$("cov").hidden=true;tg("q");ov.hidden=false;document.body.style.overflow="hidden";
   if(!fr.getAttribute("src")){if(items&&items.length)window.__qPending=items;fr.src=PAGE}
   else if(items&&items.length){try{fr.contentWindow.__qAddPending(items)}catch(e){window.__qPending=items;fr.src=PAGE}}}
-window.__qClose=function(){$$("qtg").hidden=true;$$("qov").hidden=true;$$("cov").hidden=true;document.body.style.overflow=""};
+window.__qClose=function(){$$("qtg").hidden=true;$$("qtg").style.display="none";$$("qov").hidden=true;$$("cov").hidden=true;document.body.style.overflow=""};
 function openC(){const ov=$$("cov"),fr=$$("cfr");$$("qov").hidden=true;tg("c");ov.hidden=false;document.body.style.overflow="hidden";if(!fr.getAttribute("src"))fr.src=CPAGE}
 window.__qOpen=openQ;
 window.__cOpen=openC;
