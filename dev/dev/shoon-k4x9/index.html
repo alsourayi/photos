@@ -34,7 +34,7 @@ td.c{text-align:center}
 #saved{max-width:860px;margin:0 auto 12px;background:#fff;border:1px solid #d8d4cc;border-radius:10px;padding:10px 16px}
 .srow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #eee;font-size:13px}
 .srow:last-child{border-bottom:0}
-.srow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .nm{flex:1;min-width:0;overflow:hidden;white-space:normal;line-height:1.4}
 .srow button{flex:0 0 auto}
 button{cursor:pointer;font-family:inherit}
 .btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:9px 22px;font-size:15px}
@@ -231,7 +231,7 @@ function renderSavedList(){
     row.appendChild(nm);
     const bO=document.createElement("button");bO.className="btn ghost small";bO.textContent="فتح";
     bO.onclick=()=>{quotes[curId]&&(quotes[curId].data=S);curId=id;localStorage.setItem(CUR,id);S=quotes[id].data;fillForm();render();renderSavedList();
-if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}renderSavedList();};
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}renderSavedList();openFx(id);};
     const bD=document.createElement("button");bD.className="btn ghost small";bD.textContent="نسخ";
     bD.onclick=()=>{quotes[curId]&&(quotes[curId].data=S);newQuote(JSON.parse(JSON.stringify(quotes[id].data)));S=quotes[curId].data;fillForm();render();renderSavedList();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}renderSavedList();};
@@ -417,6 +417,15 @@ document.addEventListener("focusout",function(e){
 },true);
 window.__fixText=fixText;
 })();
+function openFx(id){
+  var q=quotes[id],no=(q&&q.data&&q.data.no)||"";
+  var t=document.getElementById("openToast");
+  if(!t){t=document.createElement("div");t.id="openToast";t.style.cssText="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#205442;color:#fff;padding:10px 20px;border-radius:10px;font-size:15px;z-index:9999;box-shadow:0 2px 10px #0004;max-width:90%;text-align:center";document.body.appendChild(t)}
+  t.textContent="تم فتح عرض "+no+" - المعاينة تحت";t.style.display="block";
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none"},2600);
+  var w=document.getElementById("sheetWrap");if(w&&w.scrollIntoView)w.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 </script>
 </body>
 </html>
