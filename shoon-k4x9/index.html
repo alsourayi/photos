@@ -347,7 +347,10 @@ $("bPdf").onclick=async()=>{
   try{
     await document.fonts.ready;
     const sheet=$("sheet");
-    const canvas=await html2canvas(sheet,{scale:2.31,backgroundColor:"#ffffff",useCORS:true,logging:false,width:794,height:sheet.offsetHeight,windowWidth:900});
+    const _sc=$("sheetScaler"),_wr=$("sheetWrap"),_o=[_sc.style.transform,_sc.style.height,_wr.style.overflow,_wr.style.width,_wr.style.minWidth];
+    _sc.style.transform="none";_wr.style.overflow="visible";_wr.style.width="794px";_wr.style.minWidth="794px";
+    window.scrollTo(0,0);await new Promise(r=>setTimeout(r,150));
+    let canvas;try{canvas=await html2canvas(sheet,{scale:2.31,backgroundColor:"#ffffff",useCORS:true,logging:false,width:794,height:sheet.offsetHeight,windowWidth:900});}finally{_sc.style.transform=_o[0];_sc.style.height=_o[1];_wr.style.overflow=_o[2];_wr.style.width=_o[3];_wr.style.minWidth=_o[4];fitSheet();}
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
     pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",0,0,210,297);
     pdf.save("عرض سعر "+(S.no||"")+".pdf");
