@@ -360,6 +360,63 @@ $("bPdf").onclick=async()=>{
 };
 fillForm();render();renderSavedList();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+
+/* local Arabic auto-correct (rule-based, runs in browser only) */
+(function(){
+var D={};
+"اعمال:أعمال,انشاء:إنشاء,اسعار:أسعار,اجمالي:إجمالي,اجمالى:إجمالي,اضافة:إضافة,اضافه:إضافة,اضافي:إضافي,ارقام:أرقام,اصناف:أصناف,الوان:ألوان,اكثر:أكثر,اقل:أقل,افضل:أفضل,اعلى:أعلى,ادوات:أدوات,اجهزة:أجهزة,اجهزه:أجهزة,اثاث:أثاث,ابواب:أبواب,ارضيات:أرضيات,اسقف:أسقف,اضاءة:إضاءة,اضاءه:إضاءة,اصلاح:إصلاح,اعادة:إعادة,اعاده:إعادة,ادارة:إدارة,اداره:إدارة,اداري:إداري,اتمام:إتمام,انتاج:إنتاج,اشراف:إشراف,ادخال:إدخال,ارسال:إرسال,اصدار:إصدار,احمر:أحمر,ابيض:أبيض,اسود:أسود,اخضر:أخضر,ازرق:أزرق,اصفر:أصفر,رمادى:رمادي,مؤسسه:مؤسسة,شركه:شركة,مدينه:مدينة,ضريبه:ضريبة,قيمه:قيمة,المضافه:المضافة,مضافه:مضافة,جوده:جودة,كميه:كمية,مساحه:مساحة,طريقه:طريقة,دفعه:دفعة,فتره:فترة,مده:مدة,ماده:مادة,عينه:عينة,لازمه:لازمة,حكومى:حكومي,اتفاقيه:اتفاقية,سنه:سنة,شهاده:شهادة,خدمه:خدمة,قطعه:قطعة,حبه:حبة,فى:في,حتي:حتى,هذة:هذه,هاذا:هذا,لاكن:لكن,الخ:إلخ,مطلوبه:مطلوبة,متوفره:متوفرة,موضحه:موضحة,محدده:محددة,مرفقه:مرفقة,مشموله:مشمولة,شامله:شاملة,كامله:كاملة,جديده:جديدة,قديمه:قديمة,كبيره:كبيرة,صغيره:صغيرة,رسميه:رسمية,نهائيه:نهائية,اضافيه:إضافية,اساسيه:أساسية,خاصه:خاصة,عامه:عامة,مختلفه:مختلفة,مناسبه:مناسبة,عاليه:عالية,ممتازه:ممتازة,سابقه:سابقة".split(",").forEach(function(p){var a=p.split(":");D[a[0]]=a[1]});
+D["الى"]="إلى";
+var PRE=["","و","ف","ب","ل","ك","ال","وال","بال","كال","فال","لل","ولل"];
+var AR=/[\u0621-\u064A]/;
+function fixWord(w){
+  if(/[A-Za-z0-9\u0660-\u0669]/.test(w)||!AR.test(w))return w;
+  var m=w.match(/^([^\u0621-\u064A]*)([\u0621-\u064A\u064B-\u0652]+)([^\u0621-\u064A]*)$/);
+  if(!m)return w;
+  var b=m[2];
+  if(D[b]&&b==="الى")return m[1]+D[b]+m[3];
+  var SH={"فى":1,"حتي":1,"الخ":1,"هذة":1,"هاذا":1,"لاكن":1};for(var i=0;i<PRE.length;i++){var p=PRE[i];if(p&&b.indexOf(p)!==0)continue;if(SH[b.slice(p.length)]&&p!==""&&p!=="و")continue;var base=b.slice(p.length);if(base&&base!=="الى"&&D[base])return m[1]+p+D[base]+m[3]}
+  return w;
+}
+function fixText(s){
+  var out=s;
+  out=out.replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632)});
+  out=out.replace(/\u0640/g,"");
+  out=out.replace(/([\u0621-\u064A])\s*,/g,"$1،").replace(/([\u0621-\u064A])\s*;/g,"$1؛").replace(/([\u0621-\u064A])\s*\?/g,"$1؟");
+  out=out.replace(/[ \t]+([،؛؟.!:])/g,"$1");
+  out=out.replace(/([،؛؟])(?=[^\s\d])/g,"$1 ");
+  out=out.replace(/[ \t]{2,}/g," ").replace(/^[ \t]+|[ \t]+$/gm,"");
+  out=out.replace(/\S+/g,fixWord);
+  return out;
+}
+function count(a,b){var x=a.split(/\s+/),y=b.split(/\s+/),n=0,l=Math.max(x.length,y.length);for(var i=0;i<l;i++)if(x[i]!==y[i])n++;return n||1}
+function target(el){
+  if(!el||!el.matches)return false;
+  if(el.id==="fReqName"||el.id==="fPay"||el.id==="fIntro")return true;
+  if(el.tagName==="TEXTAREA"&&el.dataset&&el.dataset.k==="d")return true;
+  if(el.tagName==="INPUT"&&el.parentNode&&el.parentNode.parentNode&&el.parentNode.parentNode.id==="termsIn")return true;
+  return false;
+}
+function clearNote(el){var n=el.__note;if(n&&n.parentNode)n.parentNode.removeChild(n);el.__note=null}
+document.addEventListener("input",function(e){if(target(e.target)&&!e.__fx){clearNote(e.target);e.target.__skip=null}},true);
+document.addEventListener("focusout",function(e){
+  var el=e.target;if(!target(el))return;
+  var v=el.value;if(el.__skip===v)return;
+  var f=fixText(v);if(f===v)return;
+  var n=count(v,f);
+  el.value=f;
+  var ev=new Event("input",{bubbles:true});ev.__fx=true;el.dispatchEvent(ev);
+  clearNote(el);
+  var note=document.createElement("div");note.className="fixnote";
+  note.style.cssText="font-size:12px;color:#205442;margin-top:3px";
+  var t=document.createElement("span");t.textContent="تم تصحيح "+n+" "+(n>10?"كلمة":(n>2?"كلمات":"كلمة"))+" تلقائياً ";
+  var b=document.createElement("button");b.type="button";b.textContent="تراجع";
+  b.style.cssText="font-size:12px;border:1px solid #205442;background:#fff;color:#205442;border-radius:5px;padding:1px 8px;margin-inline-start:6px";
+  b.onclick=function(){el.value=v;el.__skip=v;var e2=new Event("input",{bubbles:true});e2.__fx=true;el.dispatchEvent(e2);clearNote(el)};
+  note.appendChild(t);note.appendChild(b);
+  el.parentNode.appendChild(note);el.__note=note;
+},true);
+window.__fixText=fixText;
+})();
 </script>
 </body>
 </html>
