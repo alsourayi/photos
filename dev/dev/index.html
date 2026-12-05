@@ -696,13 +696,13 @@ const fname=it=>window.__nm(it)+".jpg";
 window.__card=async function(bl,it,wp){
  if(it.sec==="بلاطات موكيت")return frameCarpet(bl,it);
  try{
- const bm=await createImageBitmap(bl),F='"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif',W=1080,M=54,CW=W-2*M,P=28;
+ const bm=await createImageBitmap(bl),F='"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif',W=1080,M=54,CW=W-2*M,P=16;
  const code0=(it.label||it.name||"").replace(/\.[^.]+$/,"").trim();let code=dispL(code0.replace(/^(\d{3}-\d{3,4})-[A-Za-z](?=-|$)/,"$1"));
  const rows=rowsFor(it.name||code0)||[];const cat=(it.cat||"").trim();
  const nms=[...new Set(rows.map(r=>String(r[1]).trim()))];const nm=nms.length===1?nms[0]:cat;
  let lines=[],qty=0,priced=false;
  if(wp){qty=rows.reduce((a,r)=>a+(+r[2]||0),0);lines=prLines(it.name||code0,5);priced=lines.length>0}
- const maxPH=900,iw=CW-2*P;let ph=Math.round(iw*bm.height/bm.width),pw=iw;if(ph>maxPH){ph=maxPH;pw=Math.round(ph*bm.width/bm.height)}
+ const maxPH=1500,iw=CW-2*P;let ph=Math.round(iw*bm.height/bm.width),pw=iw;if(ph>maxPH){ph=maxPH;pw=Math.round(ph*bm.width/bm.height)}
  const cardH=ph+2*P,y0=M;
  const big=lines.length===1;
  const H=y0+cardH+40+64+40+110+(wp?34+(big?170:(priced?lines.length*58+80:100)):0)+M;
