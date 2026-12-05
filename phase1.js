@@ -262,6 +262,21 @@ function waShareText(text){
   if(navigator.share){navigator.share({text:text}).catch(function(){})}
   else{window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")}
 }
+function waCard(it,wp,btn){
+  var old=btn?btn.innerHTML:"";if(btn){btn.disabled=true;btn.textContent="جاري التجهيز..."}
+  var url=(it&&it.id)?"https://lh3.googleusercontent.com/d/"+it.id+"=s2048":((it&&it.big)||"");
+  var fin=function(){if(btn){btn.disabled=false;btn.innerHTML=old}};
+  if(!url||!window.__card){toast("تعذر تجهيز البطاقة");fin();return}
+  fetch(url).then(function(r){if(!r.ok)throw 1;return r.blob()}).then(function(b){
+    if(!b.type||b.type.indexOf("image/")!==0)throw 1;
+    return window.__card(b,it,!!wp);
+  }).then(function(b){
+    var f=new File([b],cd0(it)+(wp?"":"")+".jpg",{type:b.type||"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){return navigator.share({files:[f]}).catch(function(e){if(!e||e.name!=="AbortError")throw e})}
+    var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("تم تنزيل البطاقة")
+  }).then(fin,function(){toast("تعذر تجهيز البطاقة، تأكد من الإنترنت");fin()});
+}
+function cd0(it){return String((it&&(it.label||it.name))||"item").replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]/g,"_")}
 function waShareImage(it,cd,nm,st){
   var text=waCaption({cd:cd,nm:nm,it:it,st:st});
   var url=(it&&it.big)||((it&&it.id)?thumb(it.id,1200):"");
@@ -357,7 +372,8 @@ function fillPanel(it){
   });
   var favB=mk(isFav(favKey(it))?ICO.star+" في المفضلة":ICO.starO+" مفضلة",function(x){var on=favToggle(it);x.innerHTML=on?ICO.star+" في المفضلة":ICO.starO+" مفضلة";x.classList.toggle("on",on)});
   favB.classList.toggle("on",isFav(favKey(it)));
-  mk(ICO.image+" صورة واتساب",function(){waShareImage(it,cd,nm,st)});
+  mk(ICO.image+" مشاركة بالسعر",function(x){waCard(it,true,x)});
+  mk(ICO.image+" مشاركة من غير سعر",function(x){waCard(it,false,x)});
   mk(ICO.wa+" بيانات واتساب",function(){waShareText(waCaption({cd:cd,nm:nm,it:it,st:st}))});
   mk(ICO.link+" نسخ رابط الصنف",function(){
     var u="https://alsourayi.github.io/photos/?q="+encodeURIComponent(cd);
