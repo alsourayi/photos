@@ -727,10 +727,10 @@ window.__card=async function(bl,it,wp){
   const navy="#14213d";
   if(big){
    const t=lines[0].t.replace(/\s*ريال\s*$/,"");
-   x.textBaseline="alphabetic";x.textAlign="right";x.direction="rtl";x.fillStyle=navy;x.font="800 104px "+F;x.fillText("ريال",W-M,y+120);
-   const rw=x.measureText("ريال").width;x.direction="ltr";x.textAlign="right";x.fillText(t,W-M-rw-24,y+120);
-   x.fillStyle="#666";x.font="400 42px "+F;x.textAlign="left";x.direction="ltr";
-   if(qty>0||rows.length){const lab="الكمية:";try{x.direction="rtl"}catch(e){}x.textAlign="left";const nTxt=String(qty);x.direction="ltr";const lw=x.measureText(lab).width;x.fillText(lab,M,y+112);x.fillText(nTxt,M+lw+14,y+112)}
+   x.textBaseline="alphabetic";x.textAlign="left";x.direction="ltr";x.fillStyle=navy;x.font="800 104px "+F;
+   const rw=x.measureText("ريال").width,nw=x.measureText(t).width;x.fillText("ريال",W-M-rw,y+120);x.fillText(t,W-M-rw-26-nw,y+120);
+   x.fillStyle="#666";x.font="400 42px "+F;
+   {const lab="الكمية:",nT=String(qty),lw=x.measureText(lab).width;x.fillText(lab,M,y+112);x.fillText(nT,M+lw+14,y+112)}
   }else if(priced){
    x.textBaseline="middle";lines.forEach((l,i)=>{const cy=y+30+i*58;x.fillStyle="#222";x.font="700 40px "+F;x.textAlign="right";x.direction="rtl";x.fillText(l.d||nm,W-M,cy);x.fillStyle=navy;x.font="800 40px "+F;x.textAlign="left";x.direction="ltr";x.fillText(l.t.replace(/\s*ريال\s*$/,"")+" ريال",M,cy)});
    x.fillStyle="#666";x.font="400 38px "+F;x.textAlign="left";x.direction="ltr";x.fillText("الكمية: "+qty,M,y+30+lines.length*58+10)
