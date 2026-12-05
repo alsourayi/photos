@@ -716,7 +716,7 @@ window.__card=async function(bl,it,wp){
  x.textBaseline="middle";x.direction="ltr";x.textAlign="center";
  x.font="700 40px "+F;const cw2=Math.ceil(x.measureText(code).width)+64;
  x.strokeStyle="#c9c7bf";x.lineWidth=3;x.fillStyle="#fff";rr(W-M-cw2,y,cw2,64,32);x.fill();x.stroke();x.fillStyle="#333";x.fillText(code,W-M-cw2/2,y+34);
- if(wp){const ok=qty>0,t=ok?"متوفر":"غير متوفر";x.font="700 36px "+F;try{x.direction="rtl"}catch(e){}const sw=Math.ceil(x.measureText(t).width)+60;x.fillStyle=ok?"#1f9d55":"#c0392b";rr(M,y,sw,64,32);x.fill();x.fillStyle="#fff";x.fillText(t,M+sw/2,y+34);x.direction="ltr"}
+ if(wp&&rows.length){const ok=qty>0,t=ok?"متوفر":"غير متوفر";x.font="700 36px "+F;try{x.direction="rtl"}catch(e){}const sw=Math.ceil(x.measureText(t).width)+60;x.fillStyle=ok?"#1f9d55":"#c0392b";rr(M,y,sw,64,32);x.fill();x.fillStyle="#fff";x.fillText(t,M+sw/2,y+34);x.direction="ltr"}
  y+=64+40;
  // name
  x.textAlign="right";try{x.direction="rtl"}catch(e){}x.fillStyle="#111";let fs=64;x.font="800 "+fs+"px "+F;
