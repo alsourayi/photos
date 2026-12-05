@@ -1058,6 +1058,10 @@ pb.onclick=async()=>{const old=pb.textContent;pb.disabled=true;try{
   },35000);
 })();
 </script>
+<script>
+/* auto-update: يتحقق من أحدث نسخة ويعيد التحميل مرة واحدة */
+(function(){var chk=function(){try{fetch(location.pathname+"?_u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/const APPV="([^"]+)"/);if(!m||m[1]===APPV)return;var k="__upd";if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1]);location.replace(location.pathname+"?v="+Date.now())}).catch(function(){})}catch(e){}};setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk()})})();
+</script>
 </body>
 </html>
 <script>
