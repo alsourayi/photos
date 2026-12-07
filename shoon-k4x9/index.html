@@ -169,7 +169,7 @@ const ASSETS={"logo": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGB
 $("sLogo").src="data:image/png;base64,"+ASSETS.logo;
 function $(id){return document.getElementById(id)}
 const VAT=0.15,KEY="shoonDraftV1",NOKEY="shoonLastNo",LIST="shoonQuotesV1",CUR="shoonCurrent";
-const UNITS=["م²","م طولي","قطعة","حبة"];
+const UNITS=["م²","م طولي","قطعة","حبة","متر٢"];
 const DEF_TERMS=[
  "يتم التوريد والتركيب خلال {days} يوماً من تاريخ استلام التعميد.",
  "هذا العرض ساري لمدة {days} يوماً من تاريخه.",
@@ -219,6 +219,23 @@ if(!curId||!quotes[curId]){
   if(ids.length){curId=ids[0];localStorage.setItem(CUR,curId);}
   else newQuote();
 }
+/* one-time seed: 3 purchase-request quotes, prices left empty (added once per device) */
+(function(){
+  if(localStorage.getItem("shoonSeedV1"))return;
+  const SEEDS=[
+   {reqNo:"2026100006058",reqName:"تأهيل وتجهيز (275 م٢) موكيت بقصر السلام",items:[{d:"تأهيل وتجهيزموكيت مع اللباد",u:"متر٢",q:275,p:0}]},
+   {reqNo:"2026100006053",reqName:"تأهيل وتجهيز (1600 م٢) موكيت بقصر السلام",items:[{d:"تأهيل وتجهيزموكيت مع اللباد",u:"متر٢",q:1600,p:0}]},
+   {reqNo:"2026100006062",reqName:"تأهيل وتجهيز (1100 م٢) موكيت ممرات بقصر السلام",items:[{d:"سجاد ملكي تصنيع خاص ممرات حسب التصميم المعتمدة خامة اكريلك 100% نوعية ACR-2014 لون أزرق",u:"متر٢",q:1100,p:0},{d:"شريط حراري لاصق",u:"متر٢",q:1000,p:0}]}
+  ];
+  const keep=curId;
+  SEEDS.forEach(function(x){
+    if(Object.keys(quotes).some(function(k){return quotes[k].data&&quotes[k].data.reqNo===x.reqNo}))return;
+    const d=defaults();d.reqNo=x.reqNo;d.reqName=x.reqName;d.items=x.items;
+    newQuote(d);
+  });
+  curId=keep;localStorage.setItem(CUR,keep);saveQuotes();
+  localStorage.setItem("shoonSeedV1","1");
+})();
 let S=quotes[curId].data;
 function renderSavedList(){
   const el=$("savedList");el.innerHTML="";
