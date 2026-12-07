@@ -114,7 +114,7 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
   <div class="empty" id="emptyFol">لا توجد طلبات مسجلة بعد.<br>سجّل أول طلب من تبويب «طلب جديد».</div>
 </div>
 
-<div class="ver">استفسارات العملاء v1.4</div>
+<div class="ver">استفسارات العملاء v1.5</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -156,18 +156,18 @@ $('fImg').addEventListener('change',function(){
   rd.onload=function(){
     var im=new Image();
     im.onload=function(){
-      var mx=900,s=Math.min(1,mx/Math.max(im.width,im.height));
+      var mx=1400,s=Math.min(1,mx/Math.max(im.width,im.height));
       var cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
       cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-      photoData=cv.toDataURL('image/jpeg',0.85);
-      $('pvImg').src=photoData;$('preview').style.display='block';
+      photoData=cv.toDataURL('image/jpeg',0.9);
+      $('pvImg').src=photoData;$('preview').style.display='block';schedPre();
     };
     im.src=rd.result;
   };
   rd.readAsDataURL(f);
   this.value='';
 });
-$('pvRm').onclick=function(){photoData=null;$('preview').style.display='none'};
+$('pvRm').onclick=function(){photoData=null;$('preview').style.display='none';schedPre()};
 
 $('tabNew').onclick=function(){showTab(0)};
 $('tabFol').onclick=function(){showTab(1)};
@@ -241,8 +241,9 @@ function ensureCardFonts(){
   ensureCardFonts.p=Promise.all(specs.map(function(s){return document.fonts.load(s,'استفسار عميل 05')}).concat([document.fonts.ready])).catch(function(){});
   return ensureCardFonts.p;
 }
+function loadImg(src){return new Promise(function(r){if(!src)return r(null);var im=new Image();im.onload=function(){r(im)};im.onerror=function(){r(null)};im.src=src})}
 function renderCard(d,imgData){
-  return ensureCardFonts().then(function(){return new Promise(function(res){
+  return ensureCardFonts().then(function(){return loadImg(imgData)}).then(function(PI){return new Promise(function(res){
     var W=1080,m=50,BLUE='#1d5eac',RED='#e2232a',NAVY='#0e2c60',GREY='#8a8d94',BG='#eff2f7';
     function F(w,s){return w+' '+s+'px Cairo, Tahoma, Arial, sans-serif'}
     var gap=26,titleH=118,defH=168,phoneH=168,footH=150,redW=21,cw=W-m*2;
@@ -260,6 +261,7 @@ function renderCard(d,imgData){
     String(d.req).split('\n').forEach(function(p){wrapText(mx,p||' ',maxTW).forEach(function(l){reqLines.push(l)})});
     var reqH=118+reqLines.length*58+30;
     var H=m+titleH+gap+phoneH+gap+footH+m;
+    var photoH=0;if(PI&&PI.width){photoH=Math.min(1100,Math.round(cw*PI.height/PI.width));H+=photoH+gap}
     fields.forEach(function(f,i){f.h=(f.v===null)?reqH:defH;H+=f.h+gap});
     cv.width=W;cv.height=H;
     var x=cv.getContext('2d');
@@ -283,6 +285,14 @@ function renderCard(d,imgData){
       else{var ty=y+42+62;reqLines.forEach(function(l){x.fillText(l,txX,ty);ty+=58})}
       y+=h+gap;
     });
+    if(PI&&PI.width){
+      x.fillStyle='#fff';rr(m,y,cw,photoH,28);
+      x.save();x.beginPath();if(x.roundRect)x.roundRect(m+8,y+8,cw-16,photoH-16,22);else x.rect(m+8,y+8,cw-16,photoH-16);x.clip();
+      x.imageSmoothingQuality='high';
+      var iw=cw-16,ih=photoH-16,sc=Math.max(iw/PI.width,ih/PI.height),dw=PI.width*sc,dh=PI.height*sc;
+      x.drawImage(PI,m+8+(iw-dw)/2,y+8+(ih-dh)/2,dw,dh);x.restore();
+      y+=photoH+gap;
+    }
     x.fillStyle=RED;rr(m,y,cw,phoneH,28);
     x.textAlign='right';x.textBaseline='alphabetic';
     x.fillStyle='#fff';x.font=F(600,30);
@@ -315,10 +325,10 @@ function register(d,img){
   if(img){
     var im=new Image();
     im.onload=function(){
-      var s=Math.min(1,320/Math.max(im.width,im.height));
+      var s=Math.min(1,720/Math.max(im.width,im.height));
       var cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
       cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-      thumb=cv.toDataURL('image/jpeg',0.6);
+      thumb=cv.toDataURL('image/jpeg',0.72);
       finish(thumb);
     };
     im.onerror=function(){finish(null)};
@@ -337,16 +347,47 @@ $('btnSave').onclick=async function(){
   register(d,photoData);
   toast('تم حفظ الصورة وتسجيل الطلب ✓');
 };
+var PRE={key:'',blob:null,t:0};
+function preKey(d){return JSON.stringify(d)+'|'+(photoData?photoData.length+':'+photoData.slice(-30):'')}
+function schedPre(){
+  clearTimeout(PRE.t);
+  PRE.t=setTimeout(function(){
+    var d=readForm(),k=preKey(d);if(PRE.key===k&&PRE.blob)return;
+    PRE.key=k;PRE.blob=null;
+    renderCard(d,photoData).then(function(b){if(PRE.key===k)PRE.blob=b}).catch(function(){});
+  },500);
+}
+['fCo','fCl','fReq','fMob','fReg','fCity'].forEach(function(id){var e=$(id);e.addEventListener('input',schedPre);e.addEventListener('change',schedPre)});
+function showFallback(d,b,why){
+  var old=document.getElementById('fbBox');if(old)old.remove();
+  var o=document.createElement('div');o.id='fbBox';
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px';
+  var c=document.createElement('div');
+  c.style.cssText='background:#fff;border-radius:18px;padding:20px;max-width:380px;width:100%;direction:rtl;font-family:Cairo,Tahoma,Arial,sans-serif;text-align:center';
+  c.innerHTML='<div style="font-weight:800;font-size:18px;color:#0e2c60;margin-bottom:8px">الصورة نزلت على جوالك ✓</div><div style="font-size:15px;color:#333;line-height:1.7;margin-bottom:14px">المشاركة المباشرة ما اشتغلت. اضغط «مشاركة مرة ثانية»، أو افتح الواتساب وأرفق الصورة من المعرض (آخر صورة).</div>';
+  function btn(t,bg,fn){var e=document.createElement('button');e.textContent=t;e.style.cssText='display:block;width:100%;margin:8px 0;padding:13px;border:0;border-radius:12px;font:700 16px Cairo,Tahoma,Arial,sans-serif;color:#fff;background:'+bg;e.onclick=fn;c.appendChild(e)}
+  btn('مشاركة مرة ثانية','#1d5eac',async function(){
+    var f=new File([b],'inquiry.jpg',{type:'image/jpeg'});
+    try{await navigator.share({files:[f],title:'استفسار عميل'});o.remove()}catch(e){if(!e||e.name!=='AbortError'){var m=c.querySelector('.er');if(m)m.textContent='تعذرت المشاركة ('+(e&&e.name||'خطأ')+')'}}
+  });
+  btn('فتح الواتساب وأرفق الصورة','#e2232a',function(){window.open('https://wa.me/?text='+encodeURIComponent(buildText(d)),'_blank')});
+  btn('إغلاق','#8a8d94',function(){o.remove()});
+  var er=document.createElement('div');er.className='er';er.style.cssText='font-size:12px;color:#8a8d94;margin-top:4px;direction:ltr';er.textContent='code: '+why;c.appendChild(er);
+  o.appendChild(c);document.body.appendChild(o);
+}
+async function sendWA(d,b){
+  var f=new File([b],'inquiry.jpg',{type:'image/jpeg'}),why='';
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:'استفسار عميل'});return}catch(e){if(e&&e.name==='AbortError')return;why=(e&&e.name)||'error'}
+  }else why='canShare-false';
+  download(b,'استفسار-'+(d.cl||'عميل')+'.jpg');
+  showFallback(d,b,why);
+}
 $('btnWA').onclick=async function(){
   var d=readForm();if(!validate(d))return;
-  var b=await renderCard(d,photoData);
-  var f=new File([b],'inquiry.jpg',{type:'image/jpeg'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){
-    try{await navigator.share({files:[f],title:'استفسار عميل'});return}catch(e){if(e&&e.name==='AbortError')return}
-  }
-  download(b,'استفسار-'+(d.cl||'عميل')+'.jpg');
-  window.open('https://wa.me/?text='+encodeURIComponent(buildText(d)),'_blank');
-  toast('الصورة نزلت عندك: أرفقها في محادثة الواتس التي ستفتح');
+  var k=preKey(d),b=(PRE.key===k&&PRE.blob)?PRE.blob:null;
+  if(!b){b=await renderCard(d,photoData);PRE.key=k;PRE.blob=b}
+  sendWA(d,b);
 };
 $('btnCopyImg').onclick=async function(){
   var d=readForm();if(!validate(d))return;
@@ -381,16 +422,8 @@ function renderList(){
     var rq=document.createElement('div');rq.className='rq';rq.textContent=it.req;
     var acts=document.createElement('div');acts.className='acts';
     var bWa=document.createElement('button');bWa.className='wa';bWa.textContent='إرسال واتس';
-    bWa.onclick=async function(){
-      var b=await renderCard(it,it.img);
-      var f=new File([b],'inquiry.jpg',{type:'image/jpeg'});
-      if(navigator.canShare&&navigator.canShare({files:[f]})){
-        try{await navigator.share({files:[f],title:'استفسار عميل'});return}catch(e){if(e&&e.name==='AbortError')return}
-      }
-      download(b,'استفسار-'+(it.cl||'عميل')+'.jpg');
-      window.open('https://wa.me/?text='+encodeURIComponent(buildText(it)),'_blank');
-    };
-    var bTx=document.createElement('button');bTx.textContent='نسخ النص';
+    bWa.onclick=async function(){var b=await renderCard(it,it.img);sendWA(it,b)};
+     var bTx=document.createElement('button');bTx.textContent='نسخ النص';
     bTx.onclick=async function(){
       try{await navigator.clipboard.writeText(buildText(it));toast('تم نسخ النص ✓')}catch(e){toast('تعذر النسخ')}
     };
