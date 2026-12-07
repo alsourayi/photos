@@ -715,7 +715,7 @@ window.__card=async function(bl,it,wp){
  const rows=rowsFor(it.name||code0)||[];const cat=(it.cat||"").trim();
  const nms=[...new Set(rows.map(r=>String(r[1]).trim()))];const nm=nms.length===1?nms[0]:cat;
  let lines=[],qty=0,priced=false;
- if(wp){qty=rows.reduce((a,r)=>a+(+r[2]||0),0);lines=prLines(it.name||code0,5);priced=lines.length>0}
+ let qm=null;if(wp){qty=rows.reduce((a,r)=>a+(+r[2]||0),0);lines=prLines(it.name||code0,5);priced=lines.length>0;if(lines.length>1&&lines.every(l=>l.d)){const m0=new Map();rows.forEach(r=>{const k=pdesc(String(r[1]));m0.set(k,(m0.get(k)||0)+(+r[2]||0))});if(lines.every(l=>m0.has(l.d)))qm=m0}}
  const maxPH=1500,iw=CW-2*P;let ph=Math.round(iw*bm.height/bm.width),pw=iw;if(ph>maxPH){ph=maxPH;pw=Math.round(ph*bm.width/bm.height)}
  const cardH=ph+2*P,y0=M;
  const big=lines.length===1;
@@ -745,8 +745,8 @@ window.__card=async function(bl,it,wp){
    x.fillStyle="#666";x.font="400 42px "+F;
    x.textAlign="left";x.direction="rtl";x.fillText("الكمية: "+qty,M,y+112);
   }else if(priced){
-   x.textBaseline="middle";lines.forEach((l,i)=>{const cy=y+30+i*58;x.fillStyle="#222";x.font="700 40px "+F;x.textAlign="right";x.direction="rtl";x.fillText(l.d||nm,W-M,cy);x.fillStyle=navy;x.font="800 40px "+F;x.textAlign="left";x.direction="rtl";x.fillText(l.t.replace(/\s*ريال\s*$/,"")+" ريال",M,cy)});
-   x.fillStyle="#666";x.font="400 38px "+F;x.textAlign="left";x.direction="rtl";x.fillText("الكمية: "+qty,M,y+30+lines.length*58+10)
+   x.textBaseline="middle";lines.forEach((l,i)=>{const cy=y+30+i*58;x.fillStyle="#222";x.font="700 40px "+F;x.textAlign="right";x.direction="rtl";x.fillText(l.d||nm,W-M,cy);x.fillStyle=navy;x.font="800 40px "+F;x.textAlign="left";x.direction="rtl";x.fillText(l.t.replace(/\s*ريال\s*$/,"")+" ريال",M,cy);if(qm){x.fillStyle="#666";x.font="400 36px "+F;x.textAlign="center";x.direction="rtl";x.fillText("الكمية: "+qm.get(l.d),W/2+60,cy)}});
+   x.fillStyle="#666";x.font="400 38px "+F;x.textAlign="left";x.direction="rtl";x.fillText((qm?"الإجمالي: ":"الكمية: ")+qty,M,y+30+lines.length*58+10)
   }else{x.textBaseline="alphabetic";x.fillStyle="#666";x.font="600 44px "+F;x.textAlign="right";x.direction="rtl";x.fillText("السعر غير متوفر",W-M,y+70)}
  }
  return await new Promise(r=>cv.toBlob(b=>r(b||bl),"image/jpeg",0.93))
