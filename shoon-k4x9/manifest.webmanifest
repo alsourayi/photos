@@ -1,26 +1,29 @@
 {
+ "id": "./",
  "name": "عروض الشؤون",
- "short_name": "عروض الشؤون",
+ "short_name": "الشؤون",
  "start_url": "./",
- "scope": "/photos/shoon-k4x9/",
+ "scope": "./",
  "display": "standalone",
  "dir": "rtl",
  "lang": "ar",
- "background_color": "#ffffff",
+ "background_color": "#1F3B63",
  "theme_color": "#1F3B63",
  "icons": [
   {
-   "src": "../icons/icon-192.png",
+   "src": "icon-192.png",
    "sizes": "192x192",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
-   "src": "../icons/icon-512.png",
+   "src": "icon-512.png",
    "sizes": "512x512",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
-   "src": "../icons/icon-maskable-512.png",
+   "src": "icon-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

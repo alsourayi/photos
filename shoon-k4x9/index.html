@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1F3B63">
-<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>عروض الشؤون</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -467,6 +467,131 @@ function openFx(id){
   var w=document.getElementById("sheetWrap");if(w&&w.scrollIntoView)w.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+/* ===== Shoon orders management extension ===== */
+(function(){
+var ST=[
+ {k:"none",l:"غير مصنّف",c:"#666",bg:"#EEE"},
+ {k:"prep",l:"جاري التجهيز",c:"#B7791F",bg:"#FDF3DC"},
+ {k:"sub",l:"تم رفع العرض",c:"#1A75BC",bg:"#E3F0FB"},
+ {k:"awd",l:"تم التعميد",c:"#1E7B46",bg:"#E0F4E8"},
+ {k:"rej",l:"لم يتم التعميد",c:"#B2214A",bg:"#FBE4EA"},
+ {k:"del",l:"تم التوريد",c:"#205442",bg:"#D9EFE6"}
+];
+function stDef(k){for(var i=0;i<ST.length;i++)if(ST[i].k===k)return ST[i];return ST[0]}
+function stOf(d){return (d&&d.st)||"none"}
+function today(){return iso(new Date())}
+function fmtD(x){try{return dmy(x)}catch(e){return x}}
+function fmtN(n){return (+n||0).toLocaleString("en-US",{maximumFractionDigits:2})}
+var flt="all";
+var css=document.createElement("style");
+css.textContent=".stb{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;margin-inline-start:6px;white-space:nowrap}"+
+".stchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}"+
+".stchip{border:1px solid var(--bord);background:#fff;border-radius:20px;padding:4px 10px;font-size:12px;color:var(--navy)}"+
+".stchip.on{background:var(--navy);color:#fff;border-color:var(--navy)}"+
+"#stPanel{background:#fff;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0001}"+
+"#stPanel h2{font-size:15px;color:var(--navy);margin:0 0 8px}"+
+".stbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}"+
+".stbtn{border:1.5px solid;border-radius:10px;padding:7px 12px;font-size:13px;background:#fff;font-weight:700}"+
+".sthist{font-size:12px;color:#555;line-height:1.9;margin-top:6px}"+
+".stsum{font-size:12px;color:#444;margin-top:8px;background:#F6F6F6;border-radius:8px;padding:6px 10px}";
+document.head.appendChild(css);
+/* panel */
+var form=document.getElementById("form");
+var P=document.createElement("div");P.id="stPanel";
+P.innerHTML='<h2>حالة الطلب</h2><div id="stCur"></div><div class="stbtns" id="stBtns"></div>'+
+ '<div class="grid"><div class="fld" id="stAwW" style="display:none"><label>مبلغ التعميد (ريال)</label><input type="text" id="stAw" inputmode="decimal" placeholder="يُدخل من خطاب التعميد"></div>'+
+ '<div class="fld"><label>ملاحظة (اختياري)</label><input type="text" id="stNote"></div></div><div class="sthist" id="stHist"></div>';
+form.parentNode.insertBefore(P,form);
+var sv=document.getElementById("saved");
+var SUM=document.createElement("div");SUM.id="stSum";
+sv.insertBefore(SUM,document.getElementById("savedList"));
+function ensure(d){if(!d.hist)d.hist=[]}
+function setSt(k){
+  ensure(S);if((S.st||"none")===k)return;
+  S.st=k;S.hist.push({st:k,at:today()});
+  if(k!=="awd"&&k!=="del"){}
+  sync();panel();renderSavedList();
+}
+function panel(){
+  ensure(S);var d=stDef(S.st||"none");
+  document.getElementById("stCur").innerHTML='الحالة الحالية: <span class="stb" style="background:'+d.bg+';color:'+d.c+'">'+d.l+'</span>';
+  var b=document.getElementById("stBtns");b.innerHTML="";
+  ST.forEach(function(x){
+    var e=document.createElement("button");e.type="button";e.className="stbtn";e.textContent=x.l;
+    e.style.borderColor=x.c;var on=(S.st||"none")===x.k;e.style.color=on?"#fff":x.c;e.style.background=on?x.c:"#fff";
+    e.onclick=function(){setSt(x.k)};b.appendChild(e);
+  });
+  var aw=document.getElementById("stAwW");aw.style.display=(S.st==="awd"||S.st==="del"||S.award)?"":"none";
+  document.getElementById("stAw").value=S.award||"";
+  document.getElementById("stNote").value=S.stNote||"";
+  document.getElementById("stHist").innerHTML=S.hist.length?S.hist.map(function(h){return stDef(h.st).l+" : "+fmtD(h.at)}).join("<br>"):"لا توجد تغييرات حالة مسجلة بعد.";
+}
+document.getElementById("stAw").oninput=function(){S.award=this.value.replace(/[^\d.]/g,"");sync();sumUpd()};
+document.getElementById("stNote").oninput=function(){S.stNote=this.value;sync()};
+var _fill=fillForm;fillForm=function(){_fill();panel()};
+var _rsl=renderSavedList;
+function sumUpd(){
+  var c={all:0,none:0},tot=0;ST.forEach(function(x){c[x.k]=0});
+  Object.keys(quotes).forEach(function(id){var d=quotes[id].data||{};c.all++;c[stOf(d)]++;if(stOf(d)==="awd"||stOf(d)==="del")tot+=(+d.award||0)});
+  var h="";
+  [{k:"all",l:"الكل"}].concat(ST).forEach(function(x){
+    h+='<button type="button" class="stchip'+(flt===x.k?" on":"")+'" data-k="'+x.k+'">'+x.l+" ("+c[x.k]+")</button>";
+  });
+  SUM.innerHTML='<div class="stchips">'+h+'</div>'+(tot?'<div class="stsum">إجمالي مبالغ المعمَّد: <b>'+fmtN(tot)+'</b> ريال</div>':"");
+  [].forEach.call(SUM.querySelectorAll(".stchip"),function(b){b.onclick=function(){flt=b.getAttribute("data-k");renderSavedList()}});
+}
+renderSavedList=function(){
+  _rsl();
+  var ids=Object.keys(quotes).sort(function(a,b){return quotes[b].savedAt-quotes[a].savedAt});
+  var rows=document.querySelectorAll("#savedList .srow");
+  ids.forEach(function(id,i){
+    var r=rows[i];if(!r)return;var d=quotes[id].data||{};var df=stDef(stOf(d));
+    var nm=r.querySelector(".nm");
+    var sp=document.createElement("span");sp.className="stb";sp.style.background=df.bg;sp.style.color=df.c;sp.textContent=df.l;nm.appendChild(sp);
+    if(d.reqNo){var rn=document.createElement("div");rn.style.cssText="font-size:11px;color:#777;direction:ltr;text-align:right";rn.textContent="طلب "+d.reqNo+(d.award&&(stOf(d)==="awd"||stOf(d)==="del")?"  |  معمَّد: "+fmtN(d.award)+" ريال":"");nm.appendChild(rn)}
+    r.style.display=(flt==="all"||stOf(d)===flt)?"":"none";
+  });
+  sumUpd();
+};
+ensure(S);renderSavedList();panel();
+})();
+
+(function(){
+var sv=document.getElementById("saved");
+var bar=document.createElement("div");bar.style.cssText="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";
+bar.innerHTML='<button type="button" class="btn ghost small" id="bBk">نسخ احتياطي (تنزيل)</button><button type="button" class="btn ghost small" id="bRs">استرجاع من نسخة</button><input type="file" id="fRs" accept=".json,application/json" style="display:none"><button type="button" class="btn small" id="bInst" style="display:none">تثبيت التطبيق</button>';
+sv.appendChild(bar);
+document.getElementById("bBk").onclick=function(){
+  quotes[curId]&&(quotes[curId].data=S);saveQuotes();
+  var pack={app:"shoon",v:1,at:new Date().toISOString(),nokey:localStorage.getItem(NOKEY),quotes:quotes};
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:"application/json"}));
+  a.download="shoon-backup-"+iso(new Date())+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);
+};
+document.getElementById("bRs").onclick=function(){document.getElementById("fRs").click()};
+document.getElementById("fRs").onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();var inp=this;
+  rd.onload=function(){
+    try{
+      var p=JSON.parse(rd.result);if(!p||p.app!=="shoon"||!p.quotes)throw 0;
+      var over=confirm("موافق = استبدال العروض الموجودة بنفس المعرّف بالنسخة، وإضافة المفقود.\nإلغاء = إضافة العروض المفقودة فقط (بدون تغيير الموجود).");
+      var add=0,rep=0;
+      Object.keys(p.quotes).forEach(function(id){
+        if(!quotes[id]){quotes[id]=p.quotes[id];add++}
+        else if(over){quotes[id]=p.quotes[id];rep++}
+      });
+      var n=+p.nokey||0;if(n>+(localStorage.getItem(NOKEY)||0))localStorage.setItem(NOKEY,String(n));
+      saveQuotes();S=quotes[curId]?quotes[curId].data:S;fillForm();render();renderSavedList();
+      alert("تم الاسترجاع: أُضيف "+add+" وتم استبدال "+rep);
+    }catch(e){alert("الملف غير صالح: ليس نسخة احتياطية لعروض الشؤون")}
+    inp.value="";
+  };rd.readAsText(f);
+};
+var dp=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;document.getElementById("bInst").style.display=""});
+document.getElementById("bInst").onclick=function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(){dp=null;document.getElementById("bInst").style.display="none"})};
+window.addEventListener("appinstalled",function(){document.getElementById("bInst").style.display="none"});
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+})();
 </script>
 </body>
 </html>
