@@ -223,9 +223,9 @@ if(!curId||!quotes[curId]){
 (function(){
   if(localStorage.getItem("shoonSeedV1"))return;
   const SEEDS=[
-   {reqNo:"2026100006058",reqName:"تأهيل وتجهيز (275 م٢) موكيت بقصر السلام",items:[{d:"تأهيل وتجهيزموكيت مع اللباد",u:"متر٢",q:275,p:0}]},
-   {reqNo:"2026100006053",reqName:"تأهيل وتجهيز (1600 م٢) موكيت بقصر السلام",items:[{d:"تأهيل وتجهيزموكيت مع اللباد",u:"متر٢",q:1600,p:0}]},
-   {reqNo:"2026100006062",reqName:"تأهيل وتجهيز (1100 م٢) موكيت ممرات بقصر السلام",items:[{d:"سجاد ملكي تصنيع خاص ممرات حسب التصميم المعتمدة خامة اكريلك 100% نوعية ACR-2014 لون أزرق",u:"متر٢",q:1100,p:0},{d:"شريط حراري لاصق",u:"متر٢",q:1000,p:0}]}
+   {reqNo:"202610006058",reqName:"تأهيل وتجهيز (275 م٢) موكيت بقصر السلام",items:[{d:"تأهيل وتجهيزموكيت مع اللباد",u:"متر٢",q:275,p:0}]},
+   {reqNo:"202610006053",reqName:"تأهيل وتجهيز (1600 م٢) موكيت بقصر السلام",items:[{d:"تأهيل وتجهيزموكيت مع اللباد",u:"متر٢",q:1600,p:0}]},
+   {reqNo:"202610006062",reqName:"تأهيل وتجهيز (1100 م٢) موكيت ممرات بقصر السلام",items:[{d:"سجاد ملكي تصنيع خاص ممرات حسب التصميم المعتمدة خامة اكريلك 100% نوعية ACR-2014 لون أزرق",u:"متر٢",q:1100,p:0},{d:"شريط حراري لاصق",u:"متر٢",q:1000,p:0}]}
   ];
   const keep=curId;
   SEEDS.forEach(function(x){
@@ -250,6 +250,15 @@ if(!curId||!quotes[curId]){
     curId=keep;localStorage.setItem(CUR,keep);saveQuotes();
   }
   localStorage.setItem("shoonSeedV2","1");
+})();
+/* one-time fix V3: request numbers have 12 digits (only changes untouched old values) */
+(function(){
+  if(localStorage.getItem("shoonFixV3"))return;
+  const MAP={"2026100006058":"202610006058","2026100006053":"202610006053","2026100006062":"202610006062"};
+  let ch=false;
+  Object.keys(quotes).forEach(function(k){const d=quotes[k].data;if(d&&MAP[d.reqNo]){d.reqNo=MAP[d.reqNo];ch=true}});
+  if(ch)saveQuotes();
+  localStorage.setItem("shoonFixV3","1");
 })();
 let S=quotes[curId].data;
 function renderSavedList(){
