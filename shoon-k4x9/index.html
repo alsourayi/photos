@@ -169,7 +169,7 @@ const ASSETS={"logo": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGB
 $("sLogo").src="data:image/png;base64,"+ASSETS.logo;
 function $(id){return document.getElementById(id)}
 const VAT=0.15,KEY="shoonDraftV1",NOKEY="shoonLastNo",LIST="shoonQuotesV1",CUR="shoonCurrent";
-const UNITS=["م²","م طولي","قطعة","حبة","متر٢"];
+const UNITS=["م²","م طولي","قطعة","حبة","متر٢","عدد"];
 const DEF_TERMS=[
  "يتم التوريد والتركيب خلال {days} يوماً من تاريخ استلام التعميد.",
  "هذا العرض ساري لمدة {days} يوماً من تاريخه.",
@@ -235,6 +235,21 @@ if(!curId||!quotes[curId]){
   });
   curId=keep;localStorage.setItem(CUR,keep);saveQuotes();
   localStorage.setItem("shoonSeedV1","1");
+})();
+/* one-time seed V2: 4th purchase-request quote (upholstery), prices left empty */
+(function(){
+  if(localStorage.getItem("shoonSeedV2"))return;
+  const x={reqNo:"202610006477",reqName:"تأهيل وتجهيز إعادة تنجيد كنبات وكراسي بقصر السلام",items:[
+   {d:"تأهيل وتجهيزإعادة تنجيد كرسي طاولة طعام",u:"عدد",q:21,p:0},
+   {d:"تأهيل وتجهيزإعادة تنجيد كرسي سينماء",u:"عدد",q:14,p:0},
+   {d:"تأهيل وتجهيزإعادة تنجيد أريكة مزدوج",u:"عدد",q:2,p:0},
+   {d:"تأهيل وتجهيزإعادة تنجيد أريكة مفرد",u:"عدد",q:3,p:0}]};
+  const keep=curId;
+  if(!Object.keys(quotes).some(function(k){return quotes[k].data&&quotes[k].data.reqNo===x.reqNo})){
+    const d=defaults();d.reqNo=x.reqNo;d.reqName=x.reqName;d.items=x.items;newQuote(d);
+    curId=keep;localStorage.setItem(CUR,keep);saveQuotes();
+  }
+  localStorage.setItem("shoonSeedV2","1");
 })();
 let S=quotes[curId].data;
 function renderSavedList(){
