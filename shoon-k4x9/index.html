@@ -566,7 +566,7 @@ ensure(S);renderSavedList();panel();
 (function(){
 var sv=document.getElementById("saved");
 var bar=document.createElement("div");bar.style.cssText="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";
-bar.innerHTML='<button type="button" class="btn ghost small" id="bBk">نسخ احتياطي (تنزيل)</button><button type="button" class="btn ghost small" id="bRs">استرجاع من نسخة</button><input type="file" id="fRs" accept=".json,application/json" style="display:none"><button type="button" class="btn small" id="bInst" style="display:none">تثبيت التطبيق</button>';
+bar.innerHTML='<button type="button" class="btn ghost small" id="bBk">نسخ احتياطي (تنزيل)</button><button type="button" class="btn ghost small" id="bRs">استرجاع من نسخة</button><input type="file" id="fRs" accept=".json,application/json" style="display:none"><button type="button" class="btn small" id="bInst">تثبيت التطبيق</button>';
 sv.appendChild(bar);
 document.getElementById("bBk").onclick=function(){
   quotes[curId]&&(quotes[curId].data=S);saveQuotes();
@@ -594,10 +594,39 @@ document.getElementById("fRs").onchange=function(){
   };rd.readAsText(f);
 };
 var dp=null;
-window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;document.getElementById("bInst").style.display=""});
-document.getElementById("bInst").onclick=function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(){dp=null;document.getElementById("bInst").style.display="none"})};
-window.addEventListener("appinstalled",function(){document.getElementById("bInst").style.display="none"});
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
+var isSt=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+if(isSt)document.getElementById("bInst").style.display="none";
+function help(){
+  var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px";
+  var c=document.createElement("div");c.style.cssText="background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%;direction:rtl;font-size:15px;line-height:1.9;color:#222";
+  c.innerHTML='<div style="font-weight:800;color:#1F3B63;font-size:17px;margin-bottom:6px">تثبيت التطبيق على الجوال</div>'+
+   '<div>1) افتح الرابط في <b>Chrome</b> مباشرة وليس من داخل واتساب (اضغط ⋮ ثم «فتح في Chrome»).</div>'+
+   '<div>2) من قائمة Chrome ⋮ اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b> ثم أكّد.</div>'+
+   '<div>3) إن ظهر «فتح التطبيق» بدل التثبيت: احذف أيقونة «عروض الشؤون» القديمة من الشاشة الرئيسية ثم أعد المحاولة.</div>';
+  var b=document.createElement("button");b.type="button";b.textContent="تم";b.className="btn";b.style.cssText="width:100%;margin-top:10px";b.onclick=function(){o.remove()};
+  c.appendChild(b);o.appendChild(c);document.body.appendChild(o);
+}
+document.getElementById("bInst").onclick=function(){
+  if(!dp){help();return}
+  dp.prompt();dp.userChoice.then(function(r){dp=null;if(r&&r.outcome!=="accepted")help()});
+};
+window.addEventListener("appinstalled",function(){document.getElementById("bInst").style.display="none";dp=null});
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+})();
+
+(function(){
+var bar=document.querySelector("#saved div[style*='flex-wrap']");
+var b=document.createElement("button");b.type="button";b.className="btn small";b.id="bXfer";b.textContent="نقل العروض إلى التطبيق الجديد";b.style.background="#1E7B46";
+bar.appendChild(b);
+function url(){
+  quotes[curId]&&(quotes[curId].data=S);saveQuotes();
+  var pack={app:"shoon",v:1,nokey:localStorage.getItem(NOKEY),quotes:quotes};
+  var j=unescape(encodeURIComponent(JSON.stringify(pack)));
+  return "https://alsarie-intl-catalog.github.io/shoon-k4x9/#imp="+btoa(j).replace(/\+/g,"-").replace(/\//g,"_");
+}
+window.__xferUrl=url;
+b.onclick=function(){if(confirm("سيتم فتح التطبيق الجديد ونقل كل العروض إليه (النسخة الحالية تبقى كما هي). متابعة؟"))location.href=url()};
 })();
 </script>
 </body>
