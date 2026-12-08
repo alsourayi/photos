@@ -524,7 +524,7 @@ function panel(){
   var aw=document.getElementById("stAwW");aw.style.display=(S.st==="awd"||S.st==="del"||S.award)?"":"none";
   document.getElementById("stAw").value=S.award||"";
   document.getElementById("stNote").value=S.stNote||"";
-  document.getElementById("stHist").innerHTML=S.hist.length?S.hist.map(function(h){return stDef(h.st).l+" : "+fmtD(h.at)}).join("<br>"):"لا توجد تغييرات حالة مسجلة بعد.";
+  document.getElementById("stHist").innerHTML=S.hist.length?S.hist.map(function(h){return stDef(h.st).l+" : "+fmtD(h.at)+(h.lbl?" (تصنيف أولي بتاريخ النشر)":"")}).join("<br>"):"لا توجد تغييرات حالة مسجلة بعد.";
 }
 document.getElementById("stAw").oninput=function(){S.award=this.value.replace(/[^\d.]/g,"");sync();sumUpd()};
 document.getElementById("stNote").oninput=function(){S.stNote=this.value;sync()};
@@ -553,6 +553,13 @@ renderSavedList=function(){
   });
   sumUpd();
 };
+/* one-time (his instruction 8 Dec 2026): unclassified quotes -> جاري التجهيز, dated at publish day */
+if(!localStorage.getItem("shoonStV4")){
+  var chg=false;
+  Object.keys(quotes).forEach(function(id){var d=quotes[id].data;if(d&&!d.st){d.st="prep";d.hist=(d.hist||[]).concat([{st:"prep",at:"2026-12-08",lbl:1}]);chg=true}});
+  if(chg)saveQuotes();
+  localStorage.setItem("shoonStV4","1");
+}
 ensure(S);renderSavedList();panel();
 })();
 
