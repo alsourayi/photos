@@ -625,7 +625,7 @@ function url(){
   var j=unescape(encodeURIComponent(JSON.stringify(pack)));
   return "https://alsarie-intl-catalog.github.io/shoon-k4x9/#imp="+btoa(j).replace(/\+/g,"-").replace(/\//g,"_");
 }
-window.__xferUrl=url;
+window.__xferUrl=url;if(location.hash==="#export"){location.replace(url());return}
 b.onclick=function(){if(confirm("سيتم فتح التطبيق الجديد ونقل كل العروض إليه (النسخة الحالية تبقى كما هي). متابعة؟"))location.href=url()};
 })();
 </script>
