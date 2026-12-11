@@ -56,6 +56,9 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
 .empty{text-align:center;color:#7a879c;margin-top:40px;font-size:15px;line-height:2}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e3a66;color:#fff;padding:12px 22px;border-radius:999px;font-size:14.5px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
 .ver{text-align:center;color:#9aa5b5;font-size:12px;margin-top:26px}
+.locPanel{margin:16px 0;padding:12px;border:1px solid #dce5ef;border-radius:12px;background:#f7f9fc}.locPanel label{margin-top:8px}.locPanel button{min-height:44px}.locOutside{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}.locOutside input{width:20px;height:20px;margin:0;accent-color:#1e3a66}.locOutside span{font-weight:700}.locHint{font-size:13px;color:#55677e;margin:8px 0 0}.locPanel [hidden]{display:none!important}
+
+.inquiryPhone label[for=fIntl]{display:flex;align-items:center;gap:9px;min-height:44px}.inquiryPhone input[type=checkbox]{width:20px;height:20px;accent-color:#1e3a66}.previewMark{padding:6px 10px;margin:0 0 12px;border-radius:8px;background:#fff0d5;color:#553911;font-size:13px;font-weight:700;}
 </style>
 </head>
 <body>
@@ -78,16 +81,13 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
   <label>اسم العميل <span class="req">*</span></label>
   <input type="text" id="fCl" placeholder="محمد أحمد">
 
-  <div class="row2">
-    <div>
-      <label>المدينة</label>
-      <select id="fCity"></select>
+  <section class="locPanel" aria-label="مكان العميل">
+    <div id="localPlace">
+      <div class="row2"><div><label for="fCity">المدينة</label><select id="fCity"></select></div><div><label for="fReg">المنطقة <span class="req">*</span></label><select id="fReg"><option value="">اختر المنطقة</option></select></div></div>
+      <button class="ghost" type="button" id="btnAddCity" style="margin-top:8px" aria-expanded="false" aria-controls="addCityForm">إضافة مدينة</button>
+      <div id="addCityForm" hidden><label for="newCity">اسم المدينة الجديدة</label><input type="text" id="newCity" maxlength="70" placeholder="اكتب اسم المدينة"><button type="button" class="ghost" id="btnKeepCity" style="margin-top:8px">حفظ المدينة</button></div>
     </div>
-    <div>
-      <label>المنطقة <span class="req">*</span></label>
-      <select id="fReg"><option value="">اختر المنطقة</option></select>
-    </div>
-  </div>
+  </section>
 
   <label>الطلب <span class="req">*</span></label>
   <textarea id="fReq" placeholder="اكتب الطلب بالتفصيل، والخانة تكبر مع الكتابة..."></textarea>
@@ -98,8 +98,12 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
   <input type="file" id="fImg" accept="image/*" style="display:none">
   <div class="preview" id="preview"><img id="pvImg" alt=""><button class="rm" id="pvRm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 
-  <label>رقم الجوال <span class="req">*</span></label>
-  <input type="tel" id="fMob" placeholder="05xxxxxxxx" dir="ltr" inputmode="tel" style="text-align:right">
+  <div class="inquiryPhone">
+    <label for="fIntl"><input type="checkbox" id="fIntl"> رقم دولي</label>
+    <label for="fMob">رقم الجوال <span class="req">*</span></label>
+    <input type="tel" id="fMob" placeholder="05xxxxxxxx" dir="ltr" inputmode="tel" style="text-align:right">
+    <p class="locHint" id="intlHint" hidden>اكتب الرقم كاملًا مع رمز الدولة، ويبدأ بـ <bdi>+</bdi> أو <bdi>00</bdi>.</p>
+  </div>
 
   <button class="big red" id="btnSave">حفظ الصورة وتسجيل الطلب</button>
   <button class="big green" id="btnWA">إرسال صورة الاستفسار على الواتس اب</button>
@@ -114,7 +118,7 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
   <div class="empty" id="emptyFol">لا توجد طلبات مسجلة بعد.<br>سجّل أول طلب من تبويب «طلب جديد».</div>
 </div>
 
-<div class="ver">استفسارات العملاء v1.5</div>
+<div class="ver">استفسارات العملاء v1.6</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -128,7 +132,17 @@ var photoData=null;
 function $(id){return document.getElementById(id)}
 function toast(m){var t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(function(){t.style.opacity=0},2600)}
 
-CITIES.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;$('fCity').appendChild(o)});
+var CITY_KEY='inquiry_custom_cities_v1';
+function cleanPlace(s){return String(s||'').trim().replace(/\s+/g,' ').slice(0,70)}
+function addCityOption(name){var o=document.createElement('option');o.value=name;o.textContent=name;$('fCity').appendChild(o)}
+var customCities=[];try{var stored=JSON.parse(localStorage.getItem(CITY_KEY)||'[]');if(Array.isArray(stored))stored.forEach(function(x){var n=cleanPlace(x);if(n&&CITIES.indexOf(n)<0&&customCities.indexOf(n)<0)customCities.push(n)})}catch(e){}
+CITIES.concat(customCities).forEach(addCityOption);
+function closeCityForm(){$('addCityForm').hidden=true;$('btnAddCity').setAttribute('aria-expanded','false');$('newCity').value=''}
+$('btnAddCity').onclick=function(){if(!$('addCityForm').hidden){closeCityForm();return}$('addCityForm').hidden=false;this.setAttribute('aria-expanded','true');$('newCity').focus()};
+$('btnKeepCity').onclick=function(){var name=cleanPlace($('newCity').value);if(!name){$('newCity').focus();return}
+  if(CITIES.indexOf(name)<0&&customCities.indexOf(name)<0){var next=customCities.concat([name]);try{localStorage.setItem(CITY_KEY,JSON.stringify(next))}catch(e){toast('تعذر حفظ المدينة على هذا الجهاز');return}customCities=next;addCityOption(name)}
+  $('fCity').value=name;$('fReg').value='';closeCityForm();$('fReg').focus();schedPre();toast('تم اختيار المدينة. حدد منطقتها.')};
+$('newCity').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('btnKeepCity').click()}};
 REGIONS.forEach(function(r){var o=document.createElement('option');o.value=r;o.textContent=r;$('fReg').appendChild(o)});
 CHIPS.forEach(function(c){
   var b=document.createElement('button');b.className='chip';b.textContent=c;
@@ -146,7 +160,19 @@ function normMob(v){
   else if(d.charAt(0)==='5')d='0'+d;
   return d.slice(0,10);
 }
-$('fMob').addEventListener('input',function(){var n=normMob(this.value);if(this.value!==n)this.value=n});
+function internationalMob(v){
+  var s=String(v||'').replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0)}).trim().replace(/[\s().-]/g,'');
+  if(s.indexOf('00')===0)s='+'+s.slice(2);
+  return /^\+[1-9]\d{6,14}$/.test(s)?s:'';
+}
+function effectiveMob(v,international){
+  if(!international){var d=String(v||'').replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-0x06F0)}).trim().replace(/[\s().-]/g,'');return /^(?:0|(?:\+|00)?966)?5\d{8}$/.test(d)?normMob(d):''}
+  var n=internationalMob(v);return /^\+9665\d{8}$/.test(n)?'0'+n.slice(4):n;
+}
+function displayMob(d){return d.intl?String(d.mob||''):normMob(d.mob)}
+function showIntl(){var on=$('fIntl').checked;$('fMob').placeholder=on?'+رمز الدولة ثم الرقم':'05xxxxxxxx';$('intlHint').hidden=!on;$('fMob').classList.remove('err')}
+$('fIntl').onchange=showIntl;
+$('fMob').addEventListener('blur',function(){if(!$('fIntl').checked){var n=effectiveMob(this.value,false);if(n&&this.value!==n)this.value=n}});
 
 $('btnStudio').onclick=function(){window.open('https://alsourayi.github.io/photos/','_blank')};
 $('btnFile').onclick=function(){$('fImg').click()};
@@ -181,19 +207,19 @@ function showTab(i){
 $('btnClear').onclick=function(){
   ['fCo','fCl','fReq','fMob'].forEach(function(id){$(id).value='';$(id).classList.remove('err')});
   $('fReg').value='';$('fReg').classList.remove('err');
-  $('fCity').value='الرياض';
+  $('fCity').value='الرياض';$('fIntl').checked=false;showIntl();closeCityForm();
   photoData=null;$('preview').style.display='none';grow($('fReq'));
   toast('طلب جديد فارغ');
 };
 
 function readForm(){
-  return {
+  var intl=$('fIntl').checked,num=effectiveMob($('fMob').value,intl);return {
     co:$('fCo').value.trim(),
     cl:$('fCl').value.trim(),
     city:$('fCity').value,
     reg:$('fReg').value,
     req:$('fReq').value.trim(),
-    mob:normMob($('fMob').value)
+    mob:num, intl:intl&&num.charAt(0)==='+', badMob:intl&&!num
   };
 }
 function validate(d){
@@ -202,9 +228,9 @@ function validate(d){
   mark('fCl',!d.cl);
   mark('fReg',!d.reg);
   mark('fReq',!d.req);
-  var mobOk=/^05\d{8}$/.test(d.mob);
+  var mobOk=!d.badMob&&(d.intl?!!internationalMob(d.mob):/^05\d{8}$/.test(d.mob));
   mark('fMob',!mobOk);
-  if(!ok)toast('أكمل الحقول المطلوبة (*): العميل، المنطقة، الطلب، ورقم جوال صحيح');
+  if(!ok)toast(d.badMob?'أدخل الرقم الدولي مع رمز الدولة، ويبدأ بـ + أو 00':'أكمل الحقول المطلوبة (*): العميل، المنطقة، الطلب، ورقم جوال صحيح');
   return ok;
 }
 function dtStr(ts){
@@ -298,7 +324,7 @@ function renderCard(d,imgData){
     x.fillStyle='#fff';x.font=F(600,30);
     x.fillText('رقم الجوال',W-m-30,y+54);
     x.font=F(800,74);x.textAlign='center';
-    var pd=x.direction;x.direction='ltr';x.fillText(normMob(d.mob),W/2,y+132);x.direction=pd;
+    var pd=x.direction;x.direction='ltr';x.fillText(displayMob(d),W/2,y+132);x.direction=pd;
     y+=phoneH+gap;
     x.fillStyle=BLUE;rr(m,y,cw,footH,28);
     x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
@@ -315,7 +341,7 @@ function download(blob,name){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name||'inquiry.jpg';
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);
 }
-function loadAll(){try{var a=JSON.parse(localStorage.getItem(LS)||'[]');a.forEach(function(it){it.mob=normMob(it.mob)});return a}catch(e){return[]}}
+function loadAll(){try{var a=JSON.parse(localStorage.getItem(LS)||'[]');a.forEach(function(it){it.mob=displayMob(it)});return a}catch(e){return[]}}
 function saveAll(a){try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){toast('مساحة التخزين ممتلئة: سُجل الطلب بدون صورة مرفقة')}}
 function updCount(){$('folCount').textContent=loadAll().length}
 
@@ -335,7 +361,7 @@ function register(d,img){
     im.src=img;
   }else finish(null);
   function finish(t){
-    a.unshift({id:Date.now(),ts:Date.now(),co:d.co,cl:d.cl,city:d.city,reg:d.reg,req:d.req,mob:d.mob,img:t});
+    a.unshift({id:Date.now(),ts:Date.now(),co:d.co,cl:d.cl,city:d.city,reg:d.reg,req:d.req,mob:d.mob,intl:d.intl,img:t});
     saveAll(a);updCount();
   }
 }
@@ -357,7 +383,7 @@ function schedPre(){
     renderCard(d,photoData).then(function(b){if(PRE.key===k)PRE.blob=b}).catch(function(){});
   },500);
 }
-['fCo','fCl','fReq','fMob','fReg','fCity'].forEach(function(id){var e=$(id);e.addEventListener('input',schedPre);e.addEventListener('change',schedPre)});
+['fCo','fCl','fReq','fMob','fReg','fCity','fIntl'].forEach(function(id){var e=$(id);e.addEventListener('input',schedPre);e.addEventListener('change',schedPre)});
 function showFallback(d,b,why){
   var old=document.getElementById('fbBox');if(old)old.remove();
   var o=document.createElement('div');o.id='fbBox';
