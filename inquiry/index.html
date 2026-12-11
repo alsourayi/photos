@@ -59,6 +59,7 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
 .locPanel{margin:16px 0;padding:12px;border:1px solid #dce5ef;border-radius:12px;background:#f7f9fc}.locPanel label{margin-top:8px}.locPanel button{min-height:44px}.locOutside{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}.locOutside input{width:20px;height:20px;margin:0;accent-color:#1e3a66}.locOutside span{font-weight:700}.locHint{font-size:13px;color:#55677e;margin:8px 0 0}.locPanel [hidden]{display:none!important}
 
 .inquiryPhone label[for=fIntl]{display:flex;align-items:center;gap:9px;min-height:44px}.inquiryPhone input[type=checkbox]{width:20px;height:20px;accent-color:#1e3a66}.previewMark{padding:6px 10px;margin:0 0 12px;border-radius:8px;background:#fff0d5;color:#553911;font-size:13px;font-weight:700;}
+.outcome{border-top:1px solid #d8e2ef;padding-top:10px;margin-top:10px}.outcome select{min-height:44px}.outcome .mt{margin-top:6px}.followNote{margin:4px 0 12px;color:#3e536c;font-size:14px}
 </style>
 </head>
 <body>
@@ -114,11 +115,12 @@ textarea{min-height:88px;resize:none;overflow:hidden;line-height:1.7}
 </div>
 
 <div id="pageFol" style="display:none">
+  <p class="followNote">الحالة بتتغيّر لما تختارها بنفسك. فتح واتساب أو نسخ الطلب ما يعنيش إنه اتبعت.</p>
   <div class="list" id="list"></div>
   <div class="empty" id="emptyFol">لا توجد طلبات مسجلة بعد.<br>سجّل أول طلب من تبويب «طلب جديد».</div>
 </div>
 
-<div class="ver">استفسارات العملاء v1.6</div>
+<div class="ver">استفسارات العملاء v1.7</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -205,6 +207,7 @@ function showTab(i){
   if(i===1)renderList();
 }
 $('btnClear').onclick=function(){
+  formRecords=new Map();
   ['fCo','fCl','fReq','fMob'].forEach(function(id){$(id).value='';$(id).classList.remove('err')});
   $('fReg').value='';$('fReg').classList.remove('err');
   $('fCity').value='الرياض';$('fIntl').checked=false;showIntl();closeCityForm();
@@ -342,35 +345,34 @@ function download(blob,name){
   document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);
 }
 function loadAll(){try{var a=JSON.parse(localStorage.getItem(LS)||'[]');a.forEach(function(it){it.mob=displayMob(it)});return a}catch(e){return[]}}
-function saveAll(a){try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){toast('مساحة التخزين ممتلئة: سُجل الطلب بدون صورة مرفقة')}}
+function saveAll(a){try{localStorage.setItem(LS,JSON.stringify(a));return true}catch(e){return false}}
 function updCount(){$('folCount').textContent=loadAll().length}
-
+var formRecords=new Map();
+var OUTCOMES={open:'مفتوح',rep:'تابعه المندوب',contacted:'تم التواصل مع العميل',sold:'تم البيع',closed:'أُغلق بدون بيع'};
+function outcomeOf(it){return Object.prototype.hasOwnProperty.call(OUTCOMES,it.outcome)?it.outcome:'open'}
 function register(d,img){
-  var a=loadAll();
-  var thumb=null;
-  if(img){
-    var im=new Image();
-    im.onload=function(){
-      var s=Math.min(1,720/Math.max(im.width,im.height));
-      var cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
-      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-      thumb=cv.toDataURL('image/jpeg',0.72);
-      finish(thumb);
-    };
-    im.onerror=function(){finish(null)};
-    im.src=img;
-  }else finish(null);
-  function finish(t){
-    a.unshift({id:Date.now(),ts:Date.now(),co:d.co,cl:d.cl,city:d.city,reg:d.reg,req:d.req,mob:d.mob,intl:d.intl,img:t});
-    saveAll(a);updCount();
+  var key=JSON.stringify([d.co,d.cl,d.city,d.reg,d.req,d.mob]);
+  var a=loadAll(),oldId=formRecords.get(key),old=a.find(function(it){return it.id===oldId});
+  var id=old?old.id:(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+  if(!old){
+    a.unshift({id:id,ts:Date.now(),co:d.co,cl:d.cl,city:d.city,reg:d.reg,req:d.req,mob:d.mob,intl:d.intl,img:null,outcome:'open'});
+    if(!saveAll(a)){toast('تعذر تسجيل الطلب في المتابعة. لم يُحفظ.');return false}
+    formRecords.set(key,id);updCount();
   }
+  if(img&&(!old||!old.img)){
+    var im=new Image();im.onload=function(){try{
+      var scale=Math.min(1,720/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+      cv.width=Math.round(im.width*scale);cv.height=Math.round(im.height*scale);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+      var latest=loadAll(),record=latest.find(function(it){return it.id===id});
+      if(record&&!record.img){record.img=cv.toDataURL('image/jpeg',0.72);if(!saveAll(latest))toast('الطلب مسجل، لكن تعذر حفظ الصورة في المتابعة')}
+    }catch(e){toast('الطلب مسجل، لكن تعذر حفظ الصورة في المتابعة')}};im.src=img;
+  }
+  return true;
 }
-
 $('btnSave').onclick=async function(){
-  var d=readForm();if(!validate(d))return;
-  var b=await renderCard(d,photoData);
+  var d=readForm(),img=photoData;if(!validate(d)||!register(d,img))return;
+  var b=await renderCard(d,img);
   download(b,'استفسار-'+(d.cl||'عميل')+'.jpg');
-  register(d,photoData);
   toast('تم حفظ الصورة وتسجيل الطلب ✓');
 };
 var PRE={key:'',blob:null,t:0};
@@ -410,13 +412,13 @@ async function sendWA(d,b){
   showFallback(d,b,why);
 }
 $('btnWA').onclick=async function(){
-  var d=readForm();if(!validate(d))return;
+  var d=readForm();if(!validate(d)||!register(d,photoData))return;
   var k=preKey(d),b=(PRE.key===k&&PRE.blob)?PRE.blob:null;
   if(!b){b=await renderCard(d,photoData);PRE.key=k;PRE.blob=b}
   sendWA(d,b);
 };
 $('btnCopyImg').onclick=async function(){
-  var d=readForm();if(!validate(d))return;
+  var d=readForm();if(!validate(d)||!register(d,photoData))return;
   try{
     var b=await new Promise(function(r){var cv=document.createElement('canvas');renderCard(d,photoData).then(function(jb){
       var im=new Image();im.onload=function(){cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);cv.toBlob(r,'image/png')};im.src=URL.createObjectURL(jb);
@@ -429,7 +431,7 @@ $('btnCopyImg').onclick=async function(){
   }
 };
 $('btnCopyTxt').onclick=async function(){
-  var d=readForm();if(!validate(d))return;
+  var d=readForm();if(!validate(d)||!register(d,photoData))return;
   try{await navigator.clipboard.writeText(buildText(d));toast('تم نسخ النص ✓')}
   catch(e){
     var ta=document.createElement('textarea');ta.value=buildText(d);document.body.appendChild(ta);ta.select();
@@ -458,10 +460,26 @@ function renderList(){
     var bRm=document.createElement('button');bRm.className='del';bRm.textContent='حذف';
     bRm.onclick=function(){
       if(!confirm('حذف هذا الطلب من المتابعة؟'))return;
-      saveAll(loadAll().filter(function(x){return x.id!==it.id}));updCount();renderList();toast('تم الحذف');
+      if(!saveAll(loadAll().filter(function(x){return x.id!==it.id}))){toast('تعذر حذف الطلب');return}updCount();renderList();toast('تم الحذف');
     };
     acts.appendChild(bWa);acts.appendChild(bTx);acts.appendChild(bDl);acts.appendChild(bRm);
     c.appendChild(nm);c.appendChild(mt);c.appendChild(rq);
+    var box=document.createElement('div');box.className='outcome';
+    var label=document.createElement('label');label.textContent='حالة المتابعة';label.htmlFor='outcome-'+it.id;
+    var sel=document.createElement('select');sel.id=label.htmlFor;
+    Object.keys(OUTCOMES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=OUTCOMES[k];sel.appendChild(o)});sel.value=outcomeOf(it);
+    var info=document.createElement('div');info.className='mt';
+    function showOutcome(x){var change=x.outcomeChange;info.textContent=change?'المرحلة السابقة: '+(OUTCOMES[change.from]||OUTCOMES.open)+' · '+dtStr(change.at):'لسه ما اتسجلش إجراء للمتابعة'}
+    showOutcome(it);
+    sel.onchange=function(){
+      var a=loadAll(),item=a.find(function(x){return x.id===it.id});if(!item){renderList();return}
+      var from=outcomeOf(item);if(from===sel.value)return;
+      item.outcome=sel.value;item.outcomeChange={from:from,at:Date.now()};
+      if(!saveAll(a)){sel.value=from;toast('تعذر حفظ حالة المتابعة');return}
+      showOutcome(item);toast('تم حفظ حالة المتابعة');
+    };
+    box.appendChild(label);box.appendChild(sel);box.appendChild(info);c.appendChild(box);
+
     if(it.img){var im=document.createElement('img');im.src=it.img;im.style.cssText='width:100%;border-radius:10px;margin-top:10px';c.appendChild(im)}
     c.appendChild(acts);
     el.appendChild(c);
