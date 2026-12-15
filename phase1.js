@@ -264,7 +264,7 @@ function waShareText(text){
 }
 function waCard(it,wp,btn){
   var old=btn?btn.innerHTML:"";if(btn){btn.disabled=true;btn.textContent="جاري التجهيز..."}
-  var url=(it&&it.id)?"https://lh3.googleusercontent.com/d/"+it.id+"=s2048":((it&&it.big)||"");
+  var url=it&&it.id&&typeof window.gUrl==="function"?window.gUrl(it.id,"s2048"):((it&&it.big)||"");
   var fin=function(){if(btn){btn.disabled=false;btn.innerHTML=old}};
   if(!url||!window.__card){toast("تعذر تجهيز البطاقة");fin();return}
   fetch(url).then(function(r){if(!r.ok)throw 1;return r.blob()}).then(function(b){
