@@ -560,6 +560,15 @@ async function makePdf(){
   try{
     await document.fonts.ready;
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    // Tighten only export spacing for short quotes. Do not shrink type or remove content.
+    const lineCount=clone.querySelectorAll(".s-tbl tbody tr").length;
+    if(lineCount<=3&&clone.offsetHeight>1123){
+      const spacing={".s-body":{paddingTop:"14px",gap:"8px"},".s-meta>div":{minHeight:"30px",paddingBlock:"5px"},
+        ".s-client":{paddingBlock:"7px",rowGap:"6px"},".s-box h3":{paddingBlock:"6px"},
+        ".s-tot div":{paddingBlock:"5px"},".s-tot div.grand":{paddingBlock:"8px"},
+        ".s-sign .line":{marginTop:"25px"},".s-foot":{marginTop:"12px"}};
+      Object.entries(spacing).forEach(([sel,css])=>clone.querySelectorAll(sel).forEach(el=>Object.assign(el.style,css)));
+    }
     if(clone.offsetHeight<=1123){clone.style.minHeight="1123px";clone.style.height="1123px";const b=clone.querySelector(".s-body");if(b)b.style.justifyContent="space-between"}
     const canvas=await html2canvas(clone,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false,
       width:794,height:clone.offsetHeight,windowWidth:1100,scrollX:0,scrollY:0});
@@ -569,30 +578,44 @@ async function makePdf(){
     const top=clone.getBoundingClientRect().top;
     const ft=clone.querySelector(".s-foot"),fr=ft.getBoundingClientRect();
     const fy0=Math.round((fr.top-top)*k),footH=canvas.height-fy0;
-    if(canvas.height>pagePx&&canvas.height<=pagePx*1.2){
-      const s=pagePx/canvas.height,w=W*s,x=(W-w)/2,c=document.createElement("canvas");c.width=W;c.height=pagePx;const g=c.getContext("2d");
-      g.fillStyle="#fff";g.fillRect(0,0,W,pagePx);g.fillStyle="#13294b";g.fillRect(0,pagePx-footH*s,W,footH*s+1);
-      g.drawImage(canvas,0,0,W,canvas.height,x,0,w,pagePx);
-      const st=Math.round(clone.querySelector(".s-strip").offsetHeight*k);g.drawImage(canvas,0,0,W,st,0,0,W,Math.round(st*s));
-      pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,ph);return pdf.output("blob")}
     const body=fy0,avail=pagePx-footH;
-    const put=(c)=>{pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,ph)};
-    const page=(y,end)=>{const c=document.createElement("canvas");c.width=W;c.height=pagePx;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,pagePx);
-      g.drawImage(canvas,0,y,W,end-y,0,0,W,end-y);g.drawImage(canvas,0,fy0,W,footH,0,pagePx-footH,W,footH);return c};
-    if(body<=avail+2){put(page(0,body));return pdf.output("blob")}
-    const cuts=[...clone.querySelectorAll(".s-body>*, .s-tbl tbody tr, .s-terms .t-row, .s-sum")]
-      .map(el=>Math.round((el.getBoundingClientRect().bottom-top)*k)+2).filter(v=>v>0&&v<body).sort((a,b)=>a-b);
-    const keep=[...clone.querySelectorAll(".s-sign, .s-sum, .s-head, .s-meta, .s-box:not(.s-terms)")]
-      .map(el=>{const r=el.getBoundingClientRect();return [Math.round((r.top-top)*k),Math.round((r.bottom-top)*k)]});
-    const inside=v=>keep.some(([a,b])=>v>a+4&&v<b-4);
+    const put=c=>pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,ph);
+    const rect=el=>{const r=el.getBoundingClientRect();return [Math.round((r.top-top)*k),Math.round((r.bottom-top)*k)]};
+    const th=clone.querySelector(".s-tbl thead"), tb=clone.querySelector(".s-tbl tbody");
+    const [thTop,thEnd]=th?rect(th):[0,0], [tbTop,tbEnd]=tb?rect(tb):[0,0];
+    const thH=thEnd-thTop, continuationMargin=Math.round(14*k);
+    const page=(y,end,repeat,scale=1)=>{
+      const c=document.createElement("canvas");c.width=W;c.height=pagePx;const g=c.getContext("2d");
+      const w=W*scale,x=(W-w)/2;
+      g.fillStyle="#fff";g.fillRect(0,0,W,pagePx);
+      // Use the original table header pixels, so columns stay aligned with their rows.
+      if(repeat)g.drawImage(canvas,0,thTop,W,thH,0,continuationMargin,W,thH);
+      const offset=repeat?continuationMargin+thH:0;
+      g.drawImage(canvas,0,y,W,end-y,x,offset,w,(end-y)*scale);
+      g.fillStyle="#13294b";g.fillRect(0,pagePx-footH,W,footH);
+      g.drawImage(canvas,0,fy0,W,footH,0,pagePx-footH,W,footH);
+      return c;
+    };
+    // Keep the former one-page threshold for other quotes. For short quotes,
+    // only shrink by at most 10% after spacing is tightened.
+    if(body<=avail){put(page(0,body,false));return pdf.output("blob")}
+    const oneScale=avail/body;
+    if((lineCount<=3&&oneScale>=0.90)||(lineCount>3&&canvas.height<=pagePx*1.2)){put(page(0,body,false,oneScale));return pdf.output("blob")}
+    const cuts=[...clone.querySelectorAll(".s-body>*, .s-tbl tbody tr, .s-terms .t-row")]
+      .map(el=>rect(el)[1]).filter(v=>v>0&&v<body).sort((a,b)=>a-b);
+    const keep=[...clone.querySelectorAll(".s-sign, .s-sum, .s-head, .s-title, .s-meta, .s-box:not(.s-terms), .s-tbl thead, .s-tbl tbody tr, .s-terms .t-row")].map(rect);
+    const inside=v=>keep.some(([a,b])=>a<v&&v<b);
     let y=0,p=0;
-    while(y<body-4){
-      let end=body;
-      if(body-y>avail){
-        const ok=cuts.filter(v=>v>y+avail*0.3&&v<=y+avail&&!inside(v));
-        end=ok.length?ok[ok.length-1]:y+avail;
+    while(y<body){
+      const repeat=p>0&&thH>0&&y>=tbTop-2&&y<tbEnd-2;
+      const space=avail-(repeat?continuationMargin+thH:0);
+      let end=Math.min(body,y+space);
+      if(end<body){
+        const safe=cuts.filter(v=>v>y&&v<=end&&!inside(v)&&Math.abs(v-thEnd)>2);
+        // An oversized single row/block is the only case where no edge fits.
+        if(safe.length)end=safe[safe.length-1];
       }
-      if(p)pdf.addPage();put(page(y,end));y=end;p++;
+      if(p)pdf.addPage();put(page(y,end,repeat));y=end;p++;
     }
     return pdf.output("blob");
   }finally{host.remove()}
