@@ -707,7 +707,7 @@ window.__lab=async function(bl,it){if(it.sec==="بلاطات موكيت")return 
  return await new Promise(r=>cv.toBlob(b=>r(b||bl),"image/jpeg",0.93))}catch(e){return bl}};
 window.__nm=(it,txt)=>{const M="\u200E",l=(it.label||"image").trim(),c=(it.cat||"").trim();let code=txt?l:l.replace(/[\\/:*?"<>|]/g,"_");code=code.replace(/\s+/g," ");let n=M+code+M;if(c&&l.toLowerCase().indexOf(c.toLowerCase())<0)n+=" "+c.replace(/[\\/:*?"<>|]/g,"_");return n.replace(/\s+/g," ").trim()};
 const fname=it=>window.__nm(it)+".jpg";
-window.__card=async function(bl,it,wp){
+function cardColorStock(rows){ if(rows.length<2)return []; const names={BLACK:"أسود",BROWN:"بني",WHITE:"أبيض",GREY:"رمادي",GRAY:"رمادي",BEIGE:"بيج",RED:"أحمر",BLUE:"أزرق",GREEN:"أخضر",PINK:"وردي","أسود":"أسود","اسود":"أسود","بني":"بني","أبيض":"أبيض","ابيض":"أبيض","رمادي":"رمادي","بيج":"بيج","أحمر":"أحمر","احمر":"أحمر","أزرق":"أزرق","ازرق":"أزرق","أخضر":"أخضر","اخضر":"أخضر","وردي":"وردي"}; const colorRe=/(?:[ \-/]+|[ \-/]*\()([A-Za-z\u0621-\u064a]+)\)?$/; const colors=new Map();let group=null;const price=rows[0][3]; if(typeof price!=="number"||!Number.isFinite(price)||price<=0)return []; for(const r of rows){ const desc=String(r[1]||"").trim(),m=desc.match(colorRe),label=m&&Object.hasOwn(names,m[1].toUpperCase())?names[m[1].toUpperCase()]:""; if(!label||typeof r[2]!=="number"||!Number.isFinite(r[2])||r[2]<0||r[3]!==price)return []; const base=desc.slice(0,m.index).trim().replace(/\s+/g," ").toUpperCase(); if(!base||group!==null&&group!==base)return []; group=base;colors.set(label,(colors.get(label)||0)+r[2]); } return colors.size>1?[...colors].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ar")):[]; } window.__card=async function(bl,it,wp){
  if(it.sec==="بلاطات موكيت")return frameCarpet(bl,it);
  try{
  const bm=await createImageBitmap(bl),F='"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif',W=1080,M=54,CW=W-2*M,P=16;
@@ -719,7 +719,7 @@ window.__card=async function(bl,it,wp){
  const maxPH=1500,iw=CW-2*P;let ph=Math.round(iw*bm.height/bm.width),pw=iw;if(ph>maxPH){ph=maxPH;pw=Math.round(ph*bm.width/bm.height)}
  const cardH=ph+2*P,y0=M;
  const big=lines.length===1;
- const H=y0+cardH+40+64+40+110+(wp?34+(big?170:(priced?lines.length*58+80:100)):0)+M;
+ const byColor=wp&&big?cardColorStock(rows):[]; const H=y0+cardH+40+64+40+110+(wp?34+(big?Math.max(170,70+56*byColor.length):(priced?lines.length*58+80:100)):0)+M;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
  x.fillStyle="#F3F2ED";x.fillRect(0,0,W,H);
  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
@@ -743,7 +743,16 @@ window.__card=async function(bl,it,wp){
    const t=lines[0].t.replace(/\s*ريال\s*$/,"");
    x.textBaseline="alphabetic";x.textAlign="right";x.direction="rtl";x.fillStyle=navy;x.font="800 104px "+F;x.fillText(t+" ريال",W-M,y+120);
    x.fillStyle="#666";x.font="400 42px "+F;
-   x.textAlign="left";x.direction="rtl";x.fillText("الكمية: "+qty,M,y+112);
+   x.textAlign="left";x.direction="rtl";
+       if(byColor.length){
+             const right=M+364;
+             x.textAlign="right";x.font="700 34px "+F;x.fillText("الكمية حسب اللون",right,y+43);
+             byColor.forEach(([label,q],i)=>{
+                     const py=y+99+56*i;
+                     x.fillStyle="#333";x.textAlign="right";x.font="500 42px "+F;x.fillText(label,right,py);
+                     x.fillStyle=navy;x.textAlign="left";x.font="800 42px "+F;x.direction="ltr";x.fillText(String(q),M,py);x.direction="rtl";
+             });
+       }else{x.fillText("الكمية: "+qty,M,y+112)}
   }else if(priced){
    x.textBaseline="middle";lines.forEach((l,i)=>{const cy=y+30+i*58;x.fillStyle="#222";x.font="700 40px "+F;x.textAlign="right";x.direction="rtl";x.fillText(l.d||nm,W-M,cy);x.fillStyle=navy;x.font="800 40px "+F;x.textAlign="left";x.direction="rtl";x.fillText(l.t.replace(/\s*ريال\s*$/,"")+" ريال",M,cy);if(qm){x.fillStyle="#666";x.font="400 36px "+F;x.textAlign="center";x.direction="rtl";x.fillText("الكمية: "+qm.get(l.d),W/2+60,cy)}});
    x.fillStyle="#666";x.font="400 38px "+F;x.textAlign="left";x.direction="rtl";x.fillText((qm?"الإجمالي: ":"الكمية: ")+qty,M,y+30+lines.length*58+10)
