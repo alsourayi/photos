@@ -1,6 +1,6 @@
 (function(){
 const SRC=(document.currentScript&&document.currentScript.src)||"";
-const PAGE=SRC.replace(/quote\.js.*$/,"quote/index.html?v=15");
+const PAGE=SRC.replace(/quote\.js.*$/,"quote/index.html?v=16");
 const CPAGE=SRC.replace(/quote\.js.*$/,"calc/index.html?v=10");
 const $$=id=>document.getElementById(id);
 document.body.insertAdjacentHTML("beforeend",'<div id="qtg" hidden style="position:fixed;top:0;left:0;right:0;height:44px;z-index:61;background:#F3F2ED;display:none;direction:rtl;gap:6px;padding:5px 10px;box-sizing:border-box;border-bottom:1px solid #e3ddc9"><button type="button" id="qtgQ">عرض سعر</button><button type="button" id="qtgC">حاسبة</button></div><div id="qov" hidden style="position:fixed;inset:44px 0 0 0;z-index:60;background:#fff"><iframe id="qfr" title="عرض سعر" style="border:0;width:100%;height:100%;display:block"></iframe></div><div id="cov" hidden style="position:fixed;inset:44px 0 0 0;z-index:60;background:#fff"><iframe id="cfr" title="حاسبة المساحات" style="border:0;width:100%;height:100%;display:block"></iframe></div>');
