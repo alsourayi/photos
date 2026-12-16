@@ -215,6 +215,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
       <div class="grid2">
         <label class="f">اسم العميل<input id="cName"></label>
         <label class="f">اسم المنشأة (إن وجدت)<input id="cOrg"></label>
+        <label class="f">المشروع / اسم الطلب (اختياري)<input id="cProject"></label>
+        <label class="f">رقم العميل (اختياري)<input id="cClientNo" class="ltr"></label>
+        <label class="f">رقم الطلب (اختياري)<input id="cPo" class="ltr"></label>
+        <label class="f">طريقة الدفع (اختياري)<input id="cPay"></label>
+        <label class="f">مدة التوريد والتركيب (اختياري)<input id="cLead"></label>
         <label class="f">الجوال<input id="cPhone" class="ltr" inputmode="tel"></label>
         <label class="f" style="grid-column:span 2">المدينة<input id="cCity"></label>
       </div>
@@ -334,23 +339,29 @@ function hDate(d){try{return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqur
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 
 /* ---------- Arabic amount in words ---------- */
-const ONES=["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"];
-const TENS=["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];
-const HUND=["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"];
-function u100(n){if(n<20)return ONES[n];const o=n%10,t=Math.floor(n/10);return (o?ONES[o]+" و":"")+TENS[t]}
-function u1000(n){const h=Math.floor(n/100),r=n%100;return [HUND[h],r?u100(r):""].filter(Boolean).join(" و")}
-function scale(n,one,two,few,many){if(!n)return "";if(n===1)return one;if(n===2)return two;if(n<=10)return u1000(n)+" "+few;return u1000(n)+" "+many}
-function words(n){
-  if(n===0)return "صفر";
-  const m=Math.floor(n/1e6),t=Math.floor(n%1e6/1000),r=n%1000;
-  return [scale(m,"مليون","مليونان","ملايين","مليون"),scale(t,"ألف","ألفان","آلاف","ألف"),r?u1000(r):""].filter(Boolean).join(" و");
+const Q1=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر'];
+const QF=['','واحدة','اثنتان','ثلاث','أربع','خمس','ست','سبع','ثماني','تسع','عشر','إحدى عشرة','اثنتا عشرة'];
+const Q10=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+const Q100=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+const qjoin=a=>a.filter(Boolean).join(' و');
+function qSmall(n,f=false){const one=f?QF:Q1;if(n<13)return one[n];if(n<20)return one[n%10]+(f?' عشرة':' عشر');const x=n%10;return qjoin([x===8&&f?'ثمانٍ':one[x],Q10[Math.floor(n/10)]])}
+function qHund(n){return qjoin([Q100[Math.floor(n/100)],n%100?qSmall(n%100):''])}
+function qScale(n,labels){if(!n)return '';if(n<3)return labels[n-1];const r=n%100;if(r===1)return qjoin([qHund(n-1),labels[0]]);if(r===2)return qjoin([qHund(n-2),labels[1]]);return qHund(n)+' '+(r>=3&&r<=10?labels[2]:r?labels[3]:labels[0])}
+function qCurrency(n,f=false){
+  const unit=f?'هللة':'ريال سعودي',one=f?'هللة واحدة':'ريال سعودي واحد',two=f?'هللتان':'ريالان سعوديان',plural=f?'هللات':'ريالات سعودية',acc=f?'هللةً':'ريالًا سعوديًا';
+  if(!n)return 'صفر '+unit;
+  const groups=[[1e12,['تريليون','تريليونان','تريليونات','تريليونًا']],[1e9,['مليار','ملياران','مليارات','مليارًا']],[1e6,['مليون','مليونان','ملايين','مليونًا']],[1e3,['ألف','ألفان','آلاف','ألفًا']]];
+  const head=groups.map(([d,l])=>qScale(Math.floor(n/d)%1000,l));let rest=n%1000;const r=rest%100,h=Q100[Math.floor(rest/100)];
+  if(!rest){
+    const j=groups.findLastIndex(([d])=>Math.floor(n/d)%1000);
+    head[j]=head[j].replace(/ًا$/,'').replace(/ان$/,'ا');
+    return qjoin(head)+' '+unit;
+  }
+  const suffix=r===1?one:r===2?two:r===0?h.replace(/ان$/,'ا')+' '+unit:qjoin([h,r===8&&f?'ثماني':qSmall(r,f)])+' '+(r<=10?plural:acc);
+  return qjoin([...head,...(r===1||r===2?[h,suffix]:[suffix])]);
 }
-function tafqit(v){
-  const tot=Math.round(v*100),ri=Math.floor(tot/100),ha=tot%100;
-  let s="فقط "+words(ri)+" ريال سعودي";
-  if(ha)s+=" و"+words(ha)+" هللة";
-  return s+" لا غير";
-}
+function tafqit(v){const cent=Math.round(v*100);if(!Number.isSafeInteger(cent))throw new Error('المبلغ خارج نطاق الكتابة بالحروف');const n=Math.abs(cent),riy=Math.floor(n/100),hal=n%100;return 'فقط '+(cent<0?'سالب ':'')+qjoin([qCurrency(riy),hal?qCurrency(hal,true):''])+' لا غير'}
+
 
 /* ---------- totals ---------- */
 function calc(){
@@ -371,7 +382,7 @@ function calc(){
 /* ---------- form ---------- */
 const bind=[["qNo","no"],["qDate","date"],["qValid","valid"],["qRep","rep"],["pDel","pDel"],["pVat","pVat"],["dType","dType"],["dVal","dVal"],["terms","terms"],
   ["iArea","area"],["iSqm","sqm"],["iFixed","fixed"],["iLabel","instLabel"]];
-const cbind=[["cName","name"],["cOrg","org"],["cPhone","phone"],["cCity","city"],["cDel","del"]];
+const cbind=[["cName","name"],["cOrg","org"],["cProject","project"],["cClientNo","clientNo"],["cPo","po"],["cPay","pay"],["cLead","lead"],["cPhone","phone"],["cCity","city"],["cDel","del"]];
 function fillForm(){
   bind.forEach(([id,k])=>$(id).value=S[k]??"");
   cbind.forEach(([id,k])=>$(id).value=S.client[k]??"");
@@ -396,6 +407,7 @@ function renderItems(){
        <label class="f">المقاس<input id="it${i}size" data-k="size" value="${esc(it.size)}" placeholder="180 سم"></label>
        <label class="f">اللون<input id="it${i}color" data-k="color" value="${esc(it.color)}"></label>
      </div>
+     <label class="f">المواصفات الفنية (اختياري)<textarea rows="2" id="it${i}spec" data-k="spec">${esc(it.spec)}</textarea></label>
      <div class="img-row">
        <label class="img-box" title="رفع صورة المنتج">${it.img?`<img src="${it.img}" alt="">`:camSvg}<input type="file" accept="image/*" data-file class="vh"></label>
        <div class="img-acts"><span>صورة المنتج</span>
@@ -456,70 +468,56 @@ function termsList(){
 }
 function renderSheet(){
   const t=calc(),d=parseISO(S.date),c=S.client;
-  const instName=esc(S.instLabel||"التوصيل والتركيب");
-  const delTxt={pct:"مشمول في العرض",sqm:"مشمول في العرض",fixed:"مشمول في العرض",free:"مجاني",none:"غير مشمول"}[c.del]||"";
-  const instLine={
-    pct:`${instName} (${ar(+S.pDel||0)}%)`,
-    sqm:`${instName} (${money(t.area)} م² × ${money(+S.sqm||0)})`,
-    fixed:instName}[c.del];
-  const hasImg=S.items.some(i=>(i.desc||+i.price)&&i.img);
-  const rows=S.items.filter(i=>i.desc||+i.price).map((it,i)=>{
-    const sub=[it.size&&"المقاس: "+ar(it.size),it.color&&"اللون: "+it.color].filter(Boolean).join(" · ");
-    const q=money(+it.qty||0)+(isPiece(it.unit)?"":` <small style="color:#6a7487">${esc(it.unit)}</small>`);
-    return `<tr><td>${ar(i+1)}</td>${hasImg?`<td class="ph">${it.img?`<img src="${it.img}" alt="">`:""}</td>`:""}<td class="d"><b>${esc(it.desc)||"—"}</b>${sub?`<small>${esc(sub)}</small>`:""}</td>
-      <td class="m">${esc(it.model)}</td><td>${q}</td><td>${money(+it.price||0)}${+it.disc>0?`<small style="display:block;color:#c21d38">خصم ${ar(+it.disc)}%</small>`:""}</td><td class="t">${money((+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100))}</td></tr>`}).join("");
-  const nRows=S.items.filter(i=>i.desc||+i.price).length;
-  $("sheet").innerHTML=`
-  <div class="s-strip"><i style="background:#c21d38"></i><i style="background:#1f74b8;flex:3"></i></div>
-  <div class="s-body">
-    <div class="s-head">
-      <div class="s-co"><b>${CO.ar}</b><div class="en">${CO.en}</div><div class="loc">${CO.loc}</div></div>
-      <img class="s-logo" src="${LOGO}" alt="شعار درة للسجاد والمفروشات">
-    </div>
-    <div class="s-title"><span class="ln" style="background:#c21d38"></span>
-      <div class="t"><h1>عرض سعر</h1><small>QUOTATION</small></div>
-      <span class="ln" style="background:#1f74b8"></span></div>
-    <div class="s-meta">
-      <div><span>رقم العرض</span><strong style="direction:ltr">${esc(S.no)}</strong></div>
-      <div><span>تاريخ العرض</span><strong>${gDate(d)}</strong></div>
-      <div><span>الموافق</span><strong>${hDate(d)}</strong></div>
-      <div><span>صالح حتى</span><strong>${gDate(addDays(d,+S.valid||0))}</strong></div>
-      <div><span>المندوب</span><strong>${esc(S.rep)}</strong></div>
-      <div></div>
-    </div>
-    <div class="s-box"><h3>بيانات العميل</h3>
-      <div class="s-client">
-        <div><span>اسم العميل</span><strong>${esc(c.name)||"—"}</strong></div>
-        <div><span>الجوال</span><strong style="direction:ltr;display:inline-block">${esc(c.phone)}</strong></div>
-        <div><span>المدينة</span><strong>${esc(c.city)}</strong></div>
-        ${c.org?`<div><span>المنشأة</span><strong>${esc(c.org)}</strong></div>`:""}
-        <div><span>${instName}</span><strong>${delTxt}</strong></div>
-      </div></div>
-    <div class="s-tbl-wrap"><table class="s-tbl">
-      <thead><tr><th style="width:34px">م</th>${hasImg?`<th style="width:78px">الصورة</th>`:""}<th class="d">الصنف والمواصفات</th><th>رقم الموديل</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
-      <tbody>${rows||`<tr><td colspan="${hasImg?7:6}"style="color:#8a94a6;padding:18px">أضف بندًا من قائمة البنود</td></tr>`}</tbody></table></div>
-    <div class="s-sum">
-      <div><div class="s-count">عدد البنود: ${ar(nRows)}${t.pieces?` &nbsp;·&nbsp; إجمالي القطع: ${ar(t.pieces)}`:""}${t.autoArea?` &nbsp;·&nbsp; إجمالي المساحة: ${money(t.autoArea)} م²`:""}</div>
-        <div class="s-words"><span>المبلغ كتابة</span><strong>${tafqit(t.total)}</strong></div></div>
-      <div class="s-tot">
-        ${t.gross!==t.prod?`<div><span>إجمالي المنتجات قبل خصم البنود</span><b>${money(t.gross)} ر.س</b></div>
-        <div><span>خصم البنود</span><b>− ${money(t.gross-t.prod)} ر.س</b></div>`:""}
-        <div><span>إجمالي المنتجات</span><b>${money(t.prod)} ر.س</b></div>
-        ${t.disc?`<div><span>خصم على العرض${S.dType==="pct"?" ("+ar(+S.dVal||0)+"%)":""}</span><b>− ${money(t.disc)} ر.س</b></div>`:""}
-        ${instLine?`<div><span>${instLine}</span><b>${money(t.del)} ر.س</b></div>`:
-          c.del==="free"?`<div><span>${instName}</span><b>مجاني</b></div>`:""}
-        <div class="pre"><span>الإجمالي قبل الضريبة</span><b>${money(t.pre)} ر.س</b></div>
-        <div><span>ضريبة القيمة المضافة (${ar(+S.pVat||0)}%)</span><b>${money(t.vat)} ر.س</b></div>
-        <div class="grand"><span>الإجمالي شامل الضريبة</span><b>${money(t.total)} ر.س</b></div>
-      </div>
-    </div>
-    <div class="s-box s-terms"><h3>الشروط والأحكام</h3><div class="t-list">${termsList().map((x,i)=>`<div class="t-row"><span class="t-n">${ar(i+1)}.</span><span class="t-x">${esc(x)}</span></div>`).join("")}</div></div>
-    <div class="s-sign">
-      <div><span>اعتماد الشركة</span><strong>${CO.ar}</strong><div class="line">التوقيع والختم</div></div>
-      <div><span>موافقة العميل</span><strong>${esc(c.name)||"&nbsp;"}</strong><div class="line">التوقيع والتاريخ</div></div>
-    </div>
-  </div>
-  <div class="s-foot"><span>${CO.ar} · جدة – المملكة العربية السعودية · المندوب: ${esc(S.rep)}</span><span>عرض سعر رقم <span class="ltrn">${esc(S.no)}</span></span></div>`;
+  const instName=esc(S.instLabel||'التوصيل والتركيب');
+  const COC={addr:'جدة – الخمرة',tel:'0504504517',fax:'012-2575022',web:'www.alsourayi-intl.com',mail:'hsayed@alsourayi-intl.com'};
+  const GREET='نتقدم إليكم بجزيل الشكر والتقدير، ونود أن نعرب عن سعادتنا بفرصة التعاون معكم، ونؤكد لكم حرصنا الدائم على تقديم أفضل المنتجات بأعلى جودة وبأسعار تنافسية تليق بثقتكم الغالية.';
+  const CLOSEP='يسعدنا أن نرفق لكم عرضنا التالي، آملين أن ينال رضاكم واستحسانكم.';
+  const items=S.items.filter(i=>i.desc||+i.price),rate=+S.pVat||0;
+  const cols=[24,null,42,48,72,82,72,88];
+  const rows=items.map((it,i)=>{
+    const val=(+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100),vat=val*rate/100;
+    const tech=[[it.model&&'الموديل: '+esc(it.model),it.size&&'المقاس: '+ar(it.size),it.color&&'اللون: '+ar(it.color)].filter(Boolean).join(' · '),it.spec&&ar(it.spec)].filter(Boolean).join('\n');
+    return `<tr><td class="ed-index">${i+1}</td><td class="ed-d"><b>${esc(it.desc)||'—'}</b>${tech?`<small>${esc(tech)}</small>`:''}</td><td><bdi>${esc(it.unit||'قطعة')}</bdi></td><td>${money(+it.qty||0)}</td><td>${money(+it.price||0)}${+it.disc>0?`<small class="ed-off">خصم ${ar(+it.disc)}%</small>`:''}</td><td>${money(val)}</td><td>${money(vat)}</td><td class="ed-value">${money(val+vat)}</td></tr>`;
+  }).join('');
+  const fmtD=x=>`${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}/${x.getFullYear()}`;
+  const ref=[['التاريخ',fmtD(d)],['رقم العرض',`<bdi>${esc(S.no)}</bdi>`],
+    c.clientNo&&['رقم العميل',`<bdi>${esc(c.clientNo)}</bdi>`],
+    c.po&&['رقم الطلب',`<bdi>${esc(c.po)}</bdi>`],
+    c.project&&['اسم الطلب',esc(c.project)],
+    c.pay&&['طريقة الدفع',esc(c.pay)],
+    ['العرض ساري حتى',`<bdi class="ed-red">${fmtD(addDays(d,+S.valid||0))}</bdi>`],
+    c.lead&&['مدة التوريد والتركيب',esc(c.lead)]
+  ].filter(Boolean).map(r=>`<tr><td class="l">${r[0]}</td><td class="v">${r[1]}</td></tr>`).join('');
+  const tot=[['الإجمالي قبل الخصم',money(t.prod)],
+    ['الخصم',t.disc?`<bdi>− ${money(t.disc)}</bdi>`:'-'],
+    ['الإجمالي بعد الخصم',money(t.prod-t.disc)],
+    t.del>0?[instName,money(t.del)]:c.del==='free'?[instName,'مجاني']:null,
+    [`ضريبة القيمة المضافة (${ar(rate)}%)`,money(t.vat)]
+  ].filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td class="v">${r[1]}</td></tr>`).join('');
+  const terms=termsList(), toWhom=c.org||c.name||'—';
+  $('sheet').classList.add('ed-sheet');
+  $('sheet').innerHTML=`
+    <header class="ed-head"><div class="ed-head-info"><strong>${CO.ar}</strong><span>${COC.addr}</span><span>هاتف: <bdi class="ltr">${COC.tel}</bdi>&nbsp;&nbsp;|&nbsp;&nbsp;فاكس: <bdi class="ltr">${COC.fax}</bdi></span><bdi>${COC.web}&nbsp;&nbsp;|&nbsp;&nbsp;${COC.mail}</bdi></div><img class="ed-head-logo" src="${LOGO}" alt="شعار ${CO.ar}"></header>
+    <div class="ed-band"><span>عرض سعر</span></div>
+    <div class="ed-grid"><div class="ed-main">
+      <section class="ed-intro">
+        <div class="ed-letter"><p class="ed-to">السادة / <strong>${esc(toWhom)}</strong><br>المحترمين</p><p>تحية طيبة وبعد،</p><p>${GREET}</p><p>${CLOSEP}</p></div>
+        <table class="ed-ref">${ref}</table>
+      </section>
+      <section class="ed-items"><table class="ed-table"><colgroup>${cols.map(w=>w?`<col style="width:${w}px">`:'<col>').join('')}</colgroup>
+        <thead><tr><th>م</th><th class="ed-d">البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة (ر.س)</th><th>الإجمالي قبل الضريبة (ر.س)</th><th>ضريبة القيمة المضافة ${ar(rate)}%</th><th>الإجمالي شامل الضريبة (ر.س)</th></tr></thead>
+        <tbody>${rows||`<tr><td colspan="${cols.length}">أضف بندًا من قائمة البنود</td></tr>`}</tbody></table></section>
+      <section class="ed-close">
+        ${terms.length?`<div class="ed-terms"><h3>الشروط والأحكام</h3><div class="ed-term-list">${terms.map((x,i)=>`<div class="ed-term"><b>${i+1}.</b><span>${esc(x)}</span></div>`).join('')}</div></div>`:''}
+        <div class="ed-tots"><table class="ed-tot">${tot}<tr class="ed-grand ed-total"><td>الإجمالي النهائي شامل الضريبة</td><td class="v"><bdi>${nf2.format(t.total)} ر.س</bdi></td></tr></table>
+        <p class="ed-words"><span>الإجمالي كتابةً:</span> ${tafqit(t.total)}</p></div>
+      </section>
+      <section class="ed-sign">
+        <div class="ed-sign-box"><h4>اعتماد العميل</h4><strong class="ed-sign-name">${esc(toWhom)}</strong></div>
+        <div class="ed-sign-box"><h4>اعتماد الشركة</h4><strong class="ed-sign-name">${CO.ar}</strong></div>
+      </section>
+    </div></div>
+    <footer class="ed-foot"><span>${CO.ar}&nbsp;&nbsp;|&nbsp;&nbsp;${COC.web}</span><bdi class="ed-page-no"></bdi></footer>`;
   // mini totals in form
   $("miniTot").innerHTML=`${t.disc?`<span>الخصم على العرض</span><span>− ${money(t.disc)}</span>`:""}<span>إجمالي المنتجات</span><span>${money(t.prod)}</span><span>${instName}</span><span>${money(t.del)}</span>
     <span>الضريبة</span><span>${money(t.vat)}</span><span class="big">الإجمالي شامل الضريبة</span><span class="big">${money(t.total)} ر.س</span>`;
@@ -552,74 +550,58 @@ new ResizeObserver(fit).observe($("scBox"));
 let downloads=null;
 (async()=>{try{downloads=await window.claude?.use?.("downloads")}catch(e){}})();
 async function makePdf(){
-  // Capture a full-size copy outside the layout, so a hidden or scaled preview never matters
-  const host=document.createElement("div");
-  host.style.cssText="position:fixed;top:0;left:-20000px;width:794px;direction:rtl;pointer-events:none;z-index:-1";
-  const clone=$("sheet").cloneNode(true);clone.removeAttribute("id");clone.style.boxShadow="none";clone.style.minHeight="0";
-  host.appendChild(clone);document.body.appendChild(host);
+  const host=document.createElement('div');host.style.cssText='position:fixed;top:0;left:-20000px;width:794px;pointer-events:none;z-index:-1';document.body.append(host);
   try{
-    await document.fonts.ready;
-    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-    // Tighten only export spacing for short quotes. Do not shrink type or remove content.
-    const lineCount=clone.querySelectorAll(".s-tbl tbody tr").length;
-    if(lineCount<=3&&clone.offsetHeight>1123){
-      const spacing={".s-body":{paddingTop:"14px",gap:"8px"},".s-meta>div":{minHeight:"30px",paddingBlock:"5px"},
-        ".s-client":{paddingBlock:"7px",rowGap:"6px"},".s-box h3":{paddingBlock:"6px"},
-        ".s-tot div":{paddingBlock:"5px"},".s-tot div.grand":{paddingBlock:"8px"},
-        ".s-sign .line":{marginTop:"25px"},".s-foot":{marginTop:"12px"}};
-      Object.entries(spacing).forEach(([sel,css])=>clone.querySelectorAll(sel).forEach(el=>Object.assign(el.style,css)));
+    const source=$('sheet'),cp=k=>source.querySelector(k)?.cloneNode(true),pages=[];let page,grid,main;
+    function start(first){
+      page=document.createElement('article');page.className='sheet ed-sheet ed-page'+(first?'':' ed-next');grid=document.createElement('div');grid.className='ed-grid';main=document.createElement('div');main.className='ed-main';
+      grid.append(main);page.append(cp('.ed-head'));if(first)page.append(cp('.ed-band'));page.append(grid,cp('.ed-foot'));page.querySelector('.ed-page-no').textContent='0000 / 0000';host.append(page);pages.push(page);
+      if(!first){const c=document.createElement('div');c.className='ed-cont';const a=document.createElement('strong'),b=document.createElement('bdi');a.textContent='عرض سعر / QUOTATION';b.textContent=S.no;c.append(a,b);main.append(c)}
     }
-    if(clone.offsetHeight<=1123){clone.style.minHeight="1123px";clone.style.height="1123px";const b=clone.querySelector(".s-body");if(b)b.style.justifyContent="space-between"}
-    const canvas=await html2canvas(clone,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false,
-      width:794,height:clone.offsetHeight,windowWidth:1100,scrollX:0,scrollY:0});
-    if(!canvas.width||!canvas.height)throw new Error("تعذّر رسم الصفحة");
-    const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
-    const pw=210,ph=297,W=canvas.width,pagePx=Math.round(W*ph/pw),k=canvas.height/clone.offsetHeight;
-    const top=clone.getBoundingClientRect().top;
-    const ft=clone.querySelector(".s-foot"),fr=ft.getBoundingClientRect();
-    const fy0=Math.round((fr.top-top)*k),footH=canvas.height-fy0;
-    const body=fy0,avail=pagePx-footH;
-    const put=c=>pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,ph);
-    const rect=el=>{const r=el.getBoundingClientRect();return [Math.round((r.top-top)*k),Math.round((r.bottom-top)*k)]};
-    const th=clone.querySelector(".s-tbl thead"), tb=clone.querySelector(".s-tbl tbody");
-    const [thTop,thEnd]=th?rect(th):[0,0], [tbTop,tbEnd]=tb?rect(tb):[0,0];
-    const thH=thEnd-thTop, continuationMargin=Math.round(14*k);
-    const page=(y,end,repeat,scale=1)=>{
-      const c=document.createElement("canvas");c.width=W;c.height=pagePx;const g=c.getContext("2d");
-      const w=W*scale,x=(W-w)/2;
-      g.fillStyle="#fff";g.fillRect(0,0,W,pagePx);
-      // Use the original table header pixels, so columns stay aligned with their rows.
-      if(repeat)g.drawImage(canvas,0,thTop,W,thH,0,continuationMargin,W,thH);
-      const offset=repeat?continuationMargin+thH:0;
-      g.drawImage(canvas,0,y,W,end-y,x,offset,w,(end-y)*scale);
-      g.fillStyle="#13294b";g.fillRect(0,pagePx-footH,W,footH);
-      g.drawImage(canvas,0,fy0,W,footH,0,pagePx-footH,W,footH);
-      return c;
-    };
-    // Keep the former one-page threshold for other quotes. For short quotes,
-    // only shrink by at most 10% after spacing is tightened.
-    if(body<=avail){put(page(0,body,false));return pdf.output("blob")}
-    const oneScale=avail/body;
-    if((lineCount<=3&&oneScale>=0.90)||(lineCount>3&&canvas.height<=pagePx*1.2)){put(page(0,body,false,oneScale));return pdf.output("blob")}
-    const cuts=[...clone.querySelectorAll(".s-body>*, .s-tbl tbody tr, .s-terms .t-row")]
-      .map(el=>rect(el)[1]).filter(v=>v>0&&v<body).sort((a,b)=>a-b);
-    const keep=[...clone.querySelectorAll(".s-sign, .s-sum, .s-head, .s-title, .s-meta, .s-box:not(.s-terms), .s-tbl thead, .s-tbl tbody tr, .s-terms .t-row")].map(rect);
-    const inside=v=>keep.some(([a,b])=>a<v&&v<b);
-    let y=0,p=0;
-    while(y<body){
-      const repeat=p>0&&thH>0&&y>=tbTop-2&&y<tbEnd-2;
-      const space=avail-(repeat?continuationMargin+thH:0);
-      let end=Math.min(body,y+space);
-      if(end<body){
-        const safe=cuts.filter(v=>v>y&&v<=end&&!inside(v)&&Math.abs(v-thEnd)>2);
-        // An oversized single row/block is the only case where no edge fits.
-        if(safe.length)end=safe[safe.length-1];
+    const fits=()=>main.lastElementChild.getBoundingClientRect().bottom<=grid.getBoundingClientRect().bottom+0.5;
+    const tooLong=what=>new Error(what+' أطول من مساحة صفحة A4. اختصر النص أو وزّعه على بنود أو فقرات منفصلة.');
+    function atomic(node,what){main.append(node);if(fits())return;node.remove();start(false);main.append(node);if(!fits())throw tooLong(what)}
+    start(true);main.append(cp('.ed-intro'));
+    await document.fonts.ready;await Promise.all([...source.querySelectorAll('img'),...page.querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));
+    if(!fits())throw tooLong('بيانات عرض السعر');
+    const table0=source.querySelector('.ed-items');
+    function table(){const wrap=table0.cloneNode(true),tb=wrap.querySelector('tbody');tb.replaceChildren();main.append(wrap);return {wrap,tb}}
+    let tab=table();
+    for(const [i,r] of [...table0.querySelectorAll('tbody tr')].entries()){
+      const row=r.cloneNode(true);tab.tb.append(row);
+      if(!fits()){row.remove();if(!tab.tb.rows.length)tab.wrap.remove();start(false);tab=table();tab.tb.append(row);if(!fits())throw tooLong('البند '+(i+1))}
+    }
+    const close0=source.querySelector('.ed-close');
+    if(close0){
+      let box=close0.cloneNode(true);main.append(box);
+      if(!fits()){
+        box.remove();start(false);box=close0.cloneNode(true);main.append(box);
+        if(!fits()){
+          box.remove();
+          const tots=close0.querySelector('.ed-tots').cloneNode(true);atomic(tots,'الملخص المالي');
+          const terms0=close0.querySelector('.ed-terms');
+          if(terms0){
+            function tbox(){const wrap=terms0.cloneNode(true),list=wrap.querySelector('.ed-term-list');list.replaceChildren();main.append(wrap);return {wrap,list}}
+            let terms=tbox();
+            for(const [i,p] of [...terms0.querySelectorAll('.ed-term')].entries()){
+              const row=p.cloneNode(true);terms.list.append(row);
+              if(!fits()){row.remove();if(!terms.list.childElementCount)terms.wrap.remove();start(false);terms=tbox();terms.list.append(row);if(!fits())throw tooLong('الشرط '+(i+1))}
+            }
+          }
+        }
       }
-      if(p)pdf.addPage();put(page(y,end,repeat));y=end;p++;
     }
-    return pdf.output("blob");
+    atomic(cp('.ed-sign'),'بيانات التوقيع');
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+    for(const [i,p] of pages.entries()){
+      p.querySelector('.ed-page-no').textContent=(i+1)+' / '+pages.length;
+      const canvas=await html2canvas(p,{scale:2,backgroundColor:'#fff',useCORS:true,logging:false,width:794,height:1122,windowWidth:1100,scrollX:0,scrollY:0});
+      if(!canvas.width||!canvas.height)throw new Error('تعذّر رسم الصفحة '+(i+1));if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);canvas.width=0;canvas.height=0;
+    }
+    return pdf.output('blob');
   }finally{host.remove()}
 }
+
 const safe=s=>String(s||"").replace(/[\\/:*?"<>|]+/g," ").trim();
 async function savePdf(name,okMsg,share){
   if(!window.html2canvas||!window.jspdf){toast("مكتبة التصدير لم تُحمَّل بعد، أعد المحاولة بعد لحظات");return false}
@@ -639,17 +621,15 @@ async function savePdf(name,okMsg,share){
     return false;
   }finally{busy(false)}
 }
-$("bPdf").onclick=()=>savePdf(`عرض سعر ${safe(S.no)}.pdf`,"تم حفظ ملف PDF");
+$("bPdf").onclick=()=>savePdf(`عرض سعر ${safe(S.client.name)||"عميل"}.pdf`,"تم حفظ ملف PDF");
 $("bClient").onclick=async()=>{
-  await savePdf(`عرض سعر ${safe(S.no)} - ${safe(S.client.name)||"عميل"}.pdf`,"تم حفظ ملف العميل. اضغط «واتساب» لإرساله",{});
+  await savePdf(`عرض سعر ${safe(S.client.name)||"عميل"}.pdf`,"تم حفظ ملف العميل. اضغط «واتساب» لإرساله",{});
 };
 $("bWa").addEventListener("click",async e=>{try{if(!navigator.canShare||!navigator.canShare({files:[new File(["x"],"a.pdf",{type:"application/pdf"})]}))return}catch(_){return}e.preventDefault();const t=calc(),c=S.client,d=parseISO(S.date);
   const text=`مرحبًا ${c.name||""}،\nنرسل لكم عرض السعر رقم ${S.no} من ${CO.ar}.\nالإجمالي شامل الضريبة: ${money(t.total)} ر.س\nالعرض صالح حتى ${gDate(addDays(d,+S.valid||0))}.`;
-  const href=$("bWa").href;const ok=await savePdf(`عرض سعر ${safe(S.no)} - ${safe(c.name)||"عميل"}.pdf`,"تم تجهيز الملف",{text});if(ok===false)return});
+  const href=$("bWa").href;const ok=await savePdf(`عرض سعر ${safe(c.name)||"عميل"}.pdf`,"تم تجهيز الملف",{text});if(ok===false)return});
 $("bPrint").onclick=()=>{
-  let framed=true;try{framed=window.self!==window.top}catch(e){}
-  if(!framed){window.print();return}
-  savePdf(`عرض سعر ${safe(S.no)} - للطباعة.pdf`,"تم حفظ ملف جاهز للطباعة، افتحه واطبعه");
+  savePdf(`عرض سعر ${safe(S.client.name)||"عميل"} - للطباعة.pdf`,"تم حفظ ملف جاهز للطباعة، افتحه واطبعه");
 };
 
 /* ---------- ui bits ---------- */
@@ -770,5 +750,63 @@ bSave.onclick=()=>{saveDraft()};
 bList.onclick=()=>{renderOv();ov.style.display="flex"};
 })();
 </script>
+<style>
+/* Export-only company-format layout matching the user's established quotation document; no shared editor styling is changed. */
+.ed-sheet.sheet{--ed-n:#1f3864;--ed-b:#2e75b6;--ed-red:#c00000;--ed-s:#4c6177;--ed-line:#b7c0ca;--ed-soft:#eef2f7;width:794px;min-height:1122px;padding:30px 39px 0;background:#fff;color:#1a1a1a;font-family:var(--font);font-size:13px;line-height:1.45;gap:0;direction:rtl}
+.ed-head{display:flex;align-items:center;justify-content:space-between;gap:26px;flex:none}
+.ed-head-info{display:flex;flex-direction:column;align-items:flex-start;text-align:right;line-height:1.6;color:var(--ed-n)}
+.ed-head-info strong{font-size:20px;font-weight:800;color:var(--ed-n)}
+.ed-head-info span{font-size:12.5px}
+.ed-head-info bdi,.ed-head-info>span{font-size:12.5px}.ed-sheet .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ed-head-logo{width:236px;height:auto;display:block;flex:none}
+.ed-band{background:var(--ed-n);display:flex;justify-content:center;padding:5px 0;margin-top:12px;flex:none}
+.ed-band>span{background:#fff;color:var(--ed-n);font-weight:700;font-size:15px;padding:3px 78px;border-radius:6px;line-height:1.4}
+.ed-grid{display:flex;margin-top:16px}.ed-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:15px}.ed-main>*{flex:none}
+.ed-intro{display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:24px;align-items:start}
+.ed-letter{font-size:12.4px;line-height:1.75;color:#1a1a1a}
+.ed-letter p{margin:0 0 6px}.ed-letter .ed-to{font-weight:700;color:var(--ed-n);font-size:13.2px}
+.ed-ref{width:100%;border-collapse:collapse;font-size:11.4px;color:#1a1a1a}
+.ed-ref td{border:1px solid var(--ed-line);padding:4.5px 9px;vertical-align:middle;overflow-wrap:anywhere}
+.ed-ref td.l{width:44%;font-weight:600;background:var(--ed-soft)}
+.ed-ref td.v{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.ed-red{color:var(--ed-red);font-weight:700}
+.ed-table{width:100%;table-layout:fixed;border-collapse:collapse;direction:rtl;font-variant-numeric:tabular-nums}
+.ed-table th{background:var(--ed-n);color:#fff;border:1px solid var(--ed-n);padding:7px 4px;text-align:center;font-size:10.6px;line-height:1.4;font-weight:700}
+.ed-table td{border:1px solid var(--ed-line);padding:7px 6px;vertical-align:top;text-align:center;overflow-wrap:anywhere;font-size:11.8px}
+.ed-table th.ed-d,.ed-table td.ed-d{text-align:right;padding-inline:9px}
+.ed-table td.ed-index{font-family:Arial,sans-serif;font-size:10.5px;font-weight:700}
+.ed-table td.ed-d b{font-size:12.4px;display:block;white-space:pre-wrap}
+.ed-table td.ed-d small{display:block;font-size:11px;white-space:pre-wrap;color:var(--ed-s);line-height:1.55;margin-top:2px}
+.ed-table td.ed-value{font-weight:700}
+.ed-off{display:block;font-size:9.2px;color:var(--ed-red);margin-top:2px}
+.ed-close{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:26px;align-items:start;margin-top:2px}
+.ed-terms h3{margin:0 0 7px;padding-bottom:4px;font-size:14px;color:var(--ed-n);border-bottom:2px solid var(--ed-n)}
+.ed-term-list{display:flex;flex-direction:column;gap:5px}
+.ed-term{display:grid;grid-template-columns:24px 1fr;gap:2px;font-size:12.1px;line-height:1.62;overflow-wrap:anywhere}
+.ed-term b{color:var(--ed-n);font-weight:700}
+.ed-tot{width:100%;border-collapse:collapse;font-size:11.9px;font-variant-numeric:tabular-nums}
+.ed-tot td{border:1px solid var(--ed-line);padding:5px 9px;vertical-align:middle}
+.ed-tot td.v{text-align:center;font-weight:600;white-space:nowrap}
+.ed-tot tr.ed-grand td{background:var(--ed-n);color:#fff;font-weight:800;border-color:var(--ed-n);font-size:12.6px;padding-top:7px;padding-bottom:7px}.ed-tot tr.ed-grand td.v{font-size:14px}
+.ed-words{font-size:11.7px;line-height:1.7;margin:10px 0 0;overflow-wrap:anywhere;border:1px solid var(--ed-line);background:var(--ed-soft);padding:8px 12px}
+.ed-words span{font-weight:700}
+.ed-sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:12px;align-items:stretch}
+.ed-sign-box{border:1px solid var(--ed-line);padding:7px 12px 10px;min-height:104px}
+.ed-sign-box h4{margin:0 0 2px;text-align:center;font-weight:700;color:var(--ed-n);font-size:12px;border-bottom:1px solid var(--ed-line);padding-bottom:5px}
+.ed-sign-name{display:block;text-align:center;font-size:12.3px;font-weight:700;color:var(--ed-n);margin-top:8px;overflow-wrap:anywhere}
+.ed-foot{position:relative;display:flex;justify-content:center;align-items:center;padding:10px 0 14px;color:#666;gap:10px;font-size:10.6px;margin-top:auto;flex:none}
+.ed-page-no{position:absolute;inset-inline-end:2px;bottom:14px;direction:ltr;color:var(--ed-b);font:700 10px Arial,sans-serif}
+.ed-main>.ed-tots{width:300px;margin-inline-start:auto}
+.ed-main>.ed-terms{margin-top:2px}
+.ed-page.sheet{height:1122px;min-height:1122px;box-shadow:none;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.ed-page .ed-grid{min-height:0;flex:1;margin-bottom:12px}
+.ed-page .ed-main{min-height:0}
+.ed-page.ed-next .ed-grid{margin-top:14px}
+.ed-page.ed-next .ed-main{gap:15px}
+.ed-cont{display:flex;justify-content:space-between;align-items:baseline;color:var(--ed-b);font-size:12px}
+.ed-cont>strong{color:var(--ed-n);font-size:15px}
+/* Pin the approval section to the bottom of the composed page. */
+.ed-page .ed-sign{margin-top:auto}
+</style>
 </body>
 </html>
