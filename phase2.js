@@ -249,16 +249,94 @@
     }, 500);
   }
 
+  /* ---------- 4) المقاسات المتوفرة على البطاقة ---------- */
+  // البطاقة تُرسم في index.html (__card): بطاقة «بالسعر» تعرض سطرًا لكل
+  // مقاس بسعره (prLines)، لكن بطاقة «من غير سعر» لا تعرض المقاسات أصلًا.
+  // نغلّف __card هنا دون لمس index: بعد رسم البطاقة نضيف شريطًا أسفلها
+  // بالمقاسات المتوفرة من صفوف الصنف (rowsFor)، إلا إن كانت معروضة أصلًا.
+  function sizeOf(desc) {
+    var d = String(desc || ""), m;
+    if ((m = d.match(/(\d+)\s*باب/))) return m[1] + " أبواب";
+    if ((m = d.match(/(\d{2,3})\s*[*xX×]\s*\d{2,3}/))) return m[0].replace(/\s+/g, "");
+    if ((m = d.match(/(\d+)\s*كرسي/))) return m[1] + " كراسي";
+    if ((m = d.match(/(\d{2,3})\s*(?:سم|cm)/i))) return m[1] + " سم";
+    if ((m = d.match(/(?<!\d)(100|120|140|160|180|200|220|240)(?!\d)/))) return m[1] + " سم";
+    return "";
+  }
+  // [{s:"150 سم", p:145}, ...] مرتبة تصاعديًا، بلا تكرار؛ p=null إن اختلف
+  function sizesFromRows(rows) {
+    var map = {}, order = [];
+    (rows || []).forEach(function (r) {
+      var s = sizeOf(r && r[1]);
+      if (!s) return;
+      if (!(s in map)) { map[s] = (r[3] > 0 ? r[3] : null); order.push(s); }
+      else if (map[s] !== r[3]) map[s] = null;
+    });
+    order.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
+    return order.map(function (s) { return { s: s, p: map[s] }; });
+  }
+  function sizesLine(rows, wp) {
+    var sz = sizesFromRows(rows);
+    if (!sz.length) return "";
+    return "المقاسات المتوفرة: " + sz.map(function (o) {
+      return o.s + (wp && o.p ? " (" + o.p + " ريال)" : "");
+    }).join(" / ");
+  }
+  function cardShowsSizes(it) {
+    // بطاقة بالسعر تعرض المقاسات أصلًا إن أعطى prLines أكثر من سطر موصوف
+    var f = AG("prLines");
+    try {
+      var lines = f ? f(it.name || it.label || "", 5) : [];
+      return lines.length > 1 && lines.every(function (l) { return l.d; });
+    } catch (e) { return false; }
+  }
+  function appendStrip(blob, text) {
+    return createImageBitmap(blob).then(function (bm) {
+      var W = bm.width, strip = 96;
+      var cv = document.createElement("canvas");
+      cv.width = W; cv.height = bm.height + strip;
+      var x = cv.getContext("2d");
+      x.fillStyle = "#F3F2ED"; x.fillRect(0, 0, W, cv.height);
+      x.drawImage(bm, 0, 0);
+      x.fillStyle = "#d9d7cf"; x.fillRect(54, bm.height + 6, W - 108, 3);
+      x.textBaseline = "middle"; x.textAlign = "right";
+      try { x.direction = "rtl"; } catch (e) {}
+      x.fillStyle = "#14213d";
+      var fs = 44, F = '"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+      x.font = "700 " + fs + "px " + F;
+      while (x.measureText(text).width > W - 108 && fs > 26) { fs -= 2; x.font = "700 " + fs + "px " + F; }
+      x.fillText(text, W - 54, bm.height + strip / 2 + 6);
+      return new Promise(function (r) { cv.toBlob(function (b) { r(b || blob); }, "image/jpeg", 0.93); });
+    }).catch(function () { return blob; });
+  }
+  function hookCard() {
+    if (!window.__card || window.__card.__p2) return;
+    var orig = window.__card;
+    var wrapped = function (bl, it, wp) {
+      return Promise.resolve(orig(bl, it, wp)).then(function (card) {
+        try {
+          if (it && it.sec === "بلاطات موكيت") return card;
+          if (wp && cardShowsSizes(it)) return card;
+          var rows = rowsForN((it && (it.name || it.label)) || "");
+          var text = sizesLine(rows, !!wp);
+          return text ? appendStrip(card, text) : card;
+        } catch (e) { return card; }
+      });
+    };
+    wrapped.__p2 = 1;
+    window.__card = wrapped;
+  }
+
   /* ---------- تشغيل ---------- */
   var tries = 0;
   var iv = setInterval(function () {
     tries++;
     if ($("gq") && window.renderGallery) {
-      hookRender(); buildBar(); hookShare(); pollNew();
+      hookRender(); buildBar(); hookShare(); hookCard(); pollNew();
       clearInterval(iv);
     } else if (tries > 60) clearInterval(iv);
   }, 200);
 
   // للاختبار فقط
-  window.__p2 = { stockOf: stockOf, newCodes: newCodes, codesFrom: codesFrom };
+  window.__p2 = { stockOf: stockOf, newCodes: newCodes, codesFrom: codesFrom, sizesFromRows: sizesFromRows, sizesLine: sizesLine };
 })();
