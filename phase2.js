@@ -70,28 +70,58 @@
 
   /* ---------- 2) فلترة بالفئة / المتوفر ---------- */
   var fCat = "", fStock = false, bar = null, sel = null, chip = null;
-  function categories() {
-    var g = AG("G"), seen = {}, out = [];
-    ((g && g.items) || []).forEach(function (o) {
+  var fetchedCats = null, fetchingCats = false;
+  function catsFrom(items) {
+    var seen = {}, out = [];
+    (items || []).forEach(function (o) {
+      if (!o || !o.c) return;
       var k = o.s + "|" + o.c;
       if (!seen[k]) { seen[k] = 1; out.push({ sec: o.s, cat: o.c }); }
     });
     out.sort(function (a, b) { return (a.sec + a.cat).localeCompare(b.sec + b.cat, "ar"); });
     return out;
   }
+  function categories() {
+    var g = AG("G");
+    var cats = catsFrom(g && g.items);
+    if (cats.length) return cats;
+    if (fetchedCats) return fetchedCats;
+    // البيانات قد تصل بعد بناء الشريط: اجلبها مباشرة كبديل
+    if (!fetchingCats && window.fetch) {
+      fetchingCats = true;
+      fetch("gallery.json?v=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+        fetchedCats = catsFrom(d && d.items);
+        fillCats();
+      }).catch(function () { fetchingCats = false; });
+    }
+    return [];
+  }
   function fillCats() {
-    if (!sel) return;
+    if (!sel) return 0;
     var cur = sel.value, cats = categories();
-    if (sel.options.length === cats.length + 1) return;
+    if (!cats.length) {
+      if (!sel.options.length) {
+        var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "كل الفئات"; sel.appendChild(o0);
+      }
+      return 0;
+    }
+    if (sel.options.length === cats.length + 1) return cats.length;
     sel.innerHTML = "";
-    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "كل الفئات"; sel.appendChild(o0);
+    var o1 = document.createElement("option"); o1.value = ""; o1.textContent = "كل الفئات"; sel.appendChild(o1);
     cats.forEach(function (c) {
       var o = document.createElement("option");
       o.value = c.sec + "|" + c.cat; o.textContent = c.sec + " / " + c.cat;
       sel.appendChild(o);
     });
     sel.value = cur;
+    return cats.length;
   }
+  // إعادة محاولة دورية حتى تمتلئ القائمة مهما تأخرت البيانات
+  var fillTries = 0;
+  var fillIv = setInterval(function () {
+    fillTries++;
+    if (fillCats() > 0 || fillTries > 120) clearInterval(fillIv);
+  }, 500);
   function applyFilter() {
     var L = $("gList"); if (!L) return;
     var any = !!(fCat || fStock), shown = 0;
@@ -128,14 +158,14 @@
     if (!sbar) return;
     bar = document.createElement("div");
     bar.id = "p2bar";
-    bar.style.cssText = "display:flex;gap:8px;align-items:center;margin:8px 0 2px;direction:rtl";
+    bar.style.cssText = "display:flex;gap:8px;align-items:stretch;margin:8px 0 2px;direction:rtl;width:100%;max-width:100%;box-sizing:border-box";
     sel = document.createElement("select");
     sel.id = "p2cat"; sel.setAttribute("aria-label", "فلترة بالفئة");
-    sel.style.cssText = "flex:1;min-width:0;padding:10px;border:1px solid #d8d2bd;border-radius:10px;background:#fff;font:inherit;font-size:14px";
+    sel.style.cssText = "flex:1 1 auto;width:auto;min-width:0;max-width:none;box-sizing:border-box;padding:10px;border:1px solid #d8d2bd;border-radius:10px;background:#fff;font:inherit;font-size:14px";
     sel.onchange = function () { fCat = sel.value; applyFilter(); };
     chip = document.createElement("button");
     chip.type = "button"; chip.id = "p2stock"; chip.textContent = "المتوفر فقط";
-    chip.style.cssText = "flex:none;padding:10px 14px;border:1px solid #205442;border-radius:999px;background:#fff;color:#205442;font:inherit;font-size:14px;font-weight:700;cursor:pointer";
+    chip.style.cssText = "flex:0 0 auto;width:auto;min-width:0;box-sizing:border-box;white-space:nowrap;margin:0;padding:10px 14px;border:1px solid #205442;border-radius:999px;background:#fff;color:#205442;font:inherit;font-size:14px;font-weight:700;cursor:pointer";
     chip.onclick = function () {
       fStock = !fStock;
       chip.style.background = fStock ? "#205442" : "#fff";
