@@ -1,7 +1,9 @@
 /* Phase 2 - فلترة الفئة/المتوفر + مشاركة واتساب بضغطة واحدة من غير سعر
+   + تنبيه الأصناف الجديدة منذ آخر زيارة.
    يُحمَّل بعد phase1.js. لا يغيّر أي وظيفة قائمة: يضيف شريط فلترة تحت
    شريط البحث، ويجعل زر «مشاركة من غير سعر» في العارض يرسل بطاقة
-   الصورة وحدها دون نص مرافق (الكود والاسم مطبوعان على البطاقة أصلًا). */
+   الصورة وحدها دون نص مرافق (الكود والاسم مطبوعان على البطاقة أصلًا)،
+   ويعرض شريط «وصل X صنف جديد» إن ظهرت أكواد لم يرها هذا الجهاز. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -173,16 +175,86 @@
     window.renderGallery = w;
   }
 
+  /* ---------- 3) تنبيه الأصناف الجديدة ---------- */
+  var SEEN_KEY = "p2seenCodes", newChecked = false;
+  function codesFrom(items) {
+    var seen = {}, out = [];
+    (items || []).forEach(function (o) {
+      if (!o || !o.n) return;
+      var cd = codeOfN(o.n);
+      if (cd && !seen[cd]) { seen[cd] = 1; out.push(cd); }
+    });
+    return out;
+  }
+  // منطق المقارنة: أول زيارة = أساس بلا تنبيه؛ بعدها الجديد = غير المحفوظ
+  function newCodes(seenList, curList) {
+    if (!seenList) return null;
+    var seen = {};
+    seenList.forEach(function (c) { seen[c] = 1; });
+    return curList.filter(function (c) { return !seen[c]; });
+  }
+  function saveSeen(codes) {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(codes)); } catch (e) {}
+  }
+  function openNewest() {
+    var els = document.querySelectorAll("#gList *");
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].children.length === 0 && els[i].textContent.indexOf("أحدث الأصناف") > -1) {
+        var row = els[i];
+        while (row && row.parentElement && row.parentElement.id !== "gList") row = row.parentElement;
+        if (row) { row.click(); return true; }
+      }
+    }
+    return false;
+  }
+  function showNewBanner(count, codes) {
+    if ($("p2new") || !bar) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "p2new";
+    b.textContent = "✨ وصل " + count + (count === 1 ? " صنف جديد" : " أصناف جديدة") + " منذ آخر زيارة — اضغط للعرض";
+    b.style.cssText = "display:block;width:100%;max-width:100%;box-sizing:border-box;margin:8px 0 2px;padding:11px 14px;border:1px solid #205442;border-radius:12px;background:#205442;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:center";
+    b.onclick = function () {
+      saveSeen(codes);
+      b.remove();
+      openNewest();
+    };
+    bar.insertAdjacentElement("afterend", b);
+  }
+  function checkNew(items) {
+    if (newChecked) return;
+    var codes = codesFrom(items);
+    if (!codes.length) return;
+    newChecked = true;
+    var seenList = null;
+    try { seenList = JSON.parse(localStorage.getItem(SEEN_KEY) || "null"); } catch (e) {}
+    var fresh = newCodes(seenList, codes);
+    if (fresh === null) { saveSeen(codes); return; } // أول زيارة: أساس فقط
+    if (fresh.length) showNewBanner(fresh.length, codes);
+    else saveSeen(codes);
+  }
+  function pollNew() {
+    var tries2 = 0;
+    var iv2 = setInterval(function () {
+      tries2++;
+      var g = AG("G");
+      if (g && g.items && g.items.length) { checkNew(g.items); clearInterval(iv2); }
+      else if (tries2 === 20 && window.fetch) {
+        fetch("gallery.json?v=" + Date.now()).then(function (r) { return r.json(); })
+          .then(function (d) { checkNew(d && d.items); }).catch(function () {});
+      } else if (tries2 > 120) clearInterval(iv2);
+    }, 500);
+  }
+
   /* ---------- تشغيل ---------- */
   var tries = 0;
   var iv = setInterval(function () {
     tries++;
     if ($("gq") && window.renderGallery) {
-      hookRender(); buildBar(); hookShare();
+      hookRender(); buildBar(); hookShare(); pollNew();
       clearInterval(iv);
     } else if (tries > 60) clearInterval(iv);
   }, 200);
 
   // للاختبار فقط
-  window.__p2 = { stockOf: stockOf };
+  window.__p2 = { stockOf: stockOf, newCodes: newCodes, codesFrom: codesFrom };
 })();
