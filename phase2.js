@@ -22,37 +22,44 @@
     var t = AG("toast"); if (t) { t(m); return; }
     var d = $("toast"); if (d) { d.textContent = m; d.className = "show"; setTimeout(function () { d.className = ""; }, 1800); }
   }
-  /* ---------- 1) مشاركة واتساب بضغطة واحدة من غير سعر ---------- */
-  // البطاقة وحدها دون نص مرافق: الكود والاسم مطبوعان عليها، فلا تكرار
-  function shareNoPrice(it, btn) {
+  /* ---------- 1) مشاركة البطاقة المصممة وحدها، من غير أي نص ---------- */
+  // كل مشاركة تخرج كبطاقة __card (الكود والاسم مطبوعان عليها) دون نص
+  // مرافق. لا نرسل الصورة الخام أبدًا: إن غابت دالة البطاقات نتوقف.
+  function shareCard(it, btn, wp) {
     if (!it) return;
     var cd = codeOfN(it.name || it.label || "") || "item";
     var old = btn ? btn.innerHTML : "";
     if (btn) { btn.disabled = true; btn.textContent = "جاري التجهيز..."; }
     var fin = function () { if (btn) { btn.disabled = false; btn.innerHTML = old; } };
     var url = it.id && typeof window.gUrl === "function" ? window.gUrl(it.id, "s2048") : (it.big || "");
-    if (!url) { toast("تعذر تجهيز المشاركة، تأكد من الإنترنت وحاول تاني"); fin(); return; }
+    if (!url || !window.__card) { toast("تعذر تجهيز البطاقة، تأكد من الإنترنت وحاول تاني"); fin(); return; }
     fetch(url).then(function (r) { if (!r.ok) throw 1; return r.blob(); }).then(function (b) {
       if (!b.type || b.type.indexOf("image/") !== 0) throw 1;
-      // بطاقة من غير سعر إن توفرت دالة البطاقات، وإلا الصورة نفسها
-      return window.__card ? window.__card(b, it, false) : b;
+      return window.__card(b, it, !!wp);
     }).then(function (b) {
       var f = new File([b], cd + ".jpg", { type: b.type || "image/jpeg" });
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
         return navigator.share({ files: [f] });
       }
-      // بديل عند غياب المشاركة المباشرة: رابط الصورة وحده
-      window.open("https://wa.me/?text=" + encodeURIComponent(url), "_blank");
+      // بديل عند غياب المشاركة المباشرة: تنزيل البطاقة نفسها
+      var u = URL.createObjectURL(b), a = document.createElement("a");
+      a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      toast("تم تنزيل البطاقة");
     }).then(fin, function (e) {
       fin();
-      if (!e || e.name !== "AbortError") toast("تعذر تجهيز المشاركة، تأكد من الإنترنت وحاول تاني");
+      if (!e || e.name !== "AbortError") toast("تعذر تجهيز البطاقة، تأكد من الإنترنت وحاول تاني");
     });
   }
   function hookShare() {
     var b = $("ovShare");
-    if (!b || b.__p2) return;
+    if (!b) return;
+    // phase1 يربط ovShare بحوار «صورة فقط / الصورة مع البيانات» (صورة خام
+    // + نص) إن لم يجد __p1ask، وفترته قد تعمل بعدنا فتطغى علينا. نعلّم
+    // الزر ونعيد الربط عند كل render حتى لا يعود الحوار أبدًا.
+    b.__p1ask = 1;
     b.__p2 = 1;
-    b.onclick = function () { var it = AG("curIt"); if (it) shareNoPrice(it, b); };
+    b.onclick = function () { var it = AG("curIt"); if (it) shareCard(it, b, false); };
   }
 
   /* ---------- 2) فلترة بالفئة / المتوفر ---------- */
@@ -197,13 +204,11 @@
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(codes)); } catch (e) {}
   }
   function openNewest() {
-    var els = document.querySelectorAll("#gList *");
-    for (var i = 0; i < els.length; i++) {
-      if (els[i].children.length === 0 && els[i].textContent.indexOf("أحدث الأصناف") > -1) {
-        var row = els[i];
-        while (row && row.parentElement && row.parentElement.id !== "gList") row = row.parentElement;
-        if (row) { row.click(); return true; }
-      }
+    // صف القسم نفسه (.p1sec) هو صاحب onclick في phase1، وعنوانه داخل
+    // <b> يحتوي أيقونة SVG، فالبحث عن عنصر ورقي بالنص لا يجده أبدًا.
+    var rows = document.querySelectorAll("#gList .p1sec");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].textContent.indexOf("أحدث الأصناف") > -1) { rows[i].click(); return true; }
     }
     return false;
   }
@@ -214,9 +219,8 @@
     b.textContent = "✨ وصل " + count + (count === 1 ? " صنف جديد" : " أصناف جديدة") + " منذ آخر زيارة — اضغط للعرض";
     b.style.cssText = "display:block;width:100%;max-width:100%;box-sizing:border-box;margin:8px 0 2px;padding:11px 14px;border:1px solid #205442;border-radius:12px;background:#205442;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:center";
     b.onclick = function () {
-      saveSeen(codes);
-      b.remove();
-      openNewest();
+      // لا نصفّر التنبيه إلا بعد نجاح الفتح، حتى لا يضيع إن فشل
+      if (openNewest()) { saveSeen(codes); b.remove(); }
     };
     bar.insertAdjacentElement("afterend", b);
   }
