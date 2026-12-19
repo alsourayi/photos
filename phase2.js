@@ -1,0 +1,173 @@
+/* Phase 2 - فلترة الفئة/المتوفر + مشاركة واتساب بضغطة واحدة من غير سعر
+   يُحمَّل بعد phase1.js. لا يغيّر أي وظيفة قائمة: يضيف شريط فلترة تحت
+   شريط البحث، ويجعل زر «مشاركة من غير سعر» في العارض يرسل الصورة
+   مع الكود واسم الصنف نصًا جاهزًا (من غير سعر ولا كمية). */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function AG(n) { try { return eval("typeof " + n + "!=='undefined'?" + n + ":undefined"); } catch (e) { return undefined; } }
+
+  /* ---------- أدوات ---------- */
+  function codeOfN(n) { var f = AG("codeOf"); return f ? f(n) : String(n || "").replace(/\.[^.]+$/, ""); }
+  function rowsForN(n) { var f = AG("rowsFor"); try { return f ? f(n) : null; } catch (e) { return null; } }
+  function stockOf(name) {
+    var rows = rowsForN(name);
+    if (!rows || !rows.length) return null;
+    var q = 0; rows.forEach(function (r) { q += (+r[2] || 0); });
+    return q;
+  }
+  function itemName(it) {
+    var rows = rowsForN((it && (it.name || it.label)) || "");
+    return (rows && rows[0] && rows[0][1]) || "";
+  }
+  function toast(m) {
+    var t = AG("toast"); if (t) { t(m); return; }
+    var d = $("toast"); if (d) { d.textContent = m; d.className = "show"; setTimeout(function () { d.className = ""; }, 1800); }
+  }
+  // نص المشاركة: الكود + الاسم + الفئة فقط — من غير سعر ولا كمية أبدًا
+  function shareCaption(it) {
+    var cd = codeOfN((it && (it.name || it.label)) || "");
+    var nm = itemName(it);
+    var lines = [];
+    if (cd) lines.push(cd);
+    if (nm) lines.push(nm);
+    if (it && it.cat) lines.push((it.sec ? it.sec + " / " : "") + it.cat);
+    return lines.join("\n");
+  }
+
+  /* ---------- 1) مشاركة واتساب بضغطة واحدة من غير سعر ---------- */
+  function shareNoPrice(it, btn) {
+    if (!it) return;
+    var text = shareCaption(it);
+    var cd = codeOfN(it.name || it.label || "") || "item";
+    var old = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.textContent = "جاري التجهيز..."; }
+    var fin = function () { if (btn) { btn.disabled = false; btn.innerHTML = old; } };
+    var url = it.id && typeof window.gUrl === "function" ? window.gUrl(it.id, "s2048") : (it.big || "");
+    if (!url) { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); fin(); return; }
+    fetch(url).then(function (r) { if (!r.ok) throw 1; return r.blob(); }).then(function (b) {
+      if (!b.type || b.type.indexOf("image/") !== 0) throw 1;
+      // بطاقة من غير سعر إن توفرت دالة البطاقات، وإلا الصورة نفسها
+      return window.__card ? window.__card(b, it, false) : b;
+    }).then(function (b) {
+      var f = new File([b], cd + ".jpg", { type: b.type || "image/jpeg" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        return navigator.share({ files: [f], text: text });
+      }
+      // بديل: نص واتساب جاهز + رابط الصورة
+      window.open("https://wa.me/?text=" + encodeURIComponent(text + "\nرابط الصورة: " + url), "_blank");
+    }).then(fin, function (e) {
+      fin();
+      if (!e || e.name !== "AbortError") toast("تعذر تجهيز المشاركة، تأكد من الإنترنت وحاول تاني");
+    });
+  }
+  function hookShare() {
+    var b = $("ovShare");
+    if (!b || b.__p2) return;
+    b.__p2 = 1;
+    b.onclick = function () { var it = AG("curIt"); if (it) shareNoPrice(it, b); };
+  }
+
+  /* ---------- 2) فلترة بالفئة / المتوفر ---------- */
+  var fCat = "", fStock = false, bar = null, sel = null, chip = null;
+  function categories() {
+    var g = AG("G"), seen = {}, out = [];
+    ((g && g.items) || []).forEach(function (o) {
+      var k = o.s + "|" + o.c;
+      if (!seen[k]) { seen[k] = 1; out.push({ sec: o.s, cat: o.c }); }
+    });
+    out.sort(function (a, b) { return (a.sec + a.cat).localeCompare(b.sec + b.cat, "ar"); });
+    return out;
+  }
+  function fillCats() {
+    if (!sel) return;
+    var cur = sel.value, cats = categories();
+    if (sel.options.length === cats.length + 1) return;
+    sel.innerHTML = "";
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "كل الفئات"; sel.appendChild(o0);
+    cats.forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c.sec + "|" + c.cat; o.textContent = c.sec + " / " + c.cat;
+      sel.appendChild(o);
+    });
+    sel.value = cur;
+  }
+  function applyFilter() {
+    var L = $("gList"); if (!L) return;
+    var any = !!(fCat || fStock), shown = 0;
+    L.querySelectorAll(".gi").forEach(function (card) {
+      var it = card._it;
+      if (!it) return; // بطاقات بلا صنف (بدون صورة/أقسام) تبقى كما هي
+      var ok = true;
+      if (fCat && (it.sec + "|" + it.cat) !== fCat) ok = false;
+      if (ok && fStock) { var st = stockOf(it.name || it.label || ""); if (!(st > 0)) ok = false; }
+      card.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    // إخفاء عناوين المجموعات الفارغة بعد الفلترة
+    L.querySelectorAll(".gc").forEach(function (wrap) {
+      var vis = false;
+      wrap.querySelectorAll(".gi").forEach(function (c) { if (c.style.display !== "none") vis = true; });
+      wrap.style.display = vis ? "" : "none";
+    });
+    var note = $("p2note");
+    if (any && !shown) {
+      if (!note) {
+        note = document.createElement("div");
+        note.id = "p2note"; note.className = "card hint";
+        note.style.cssText = "text-align:center;padding:22px 12px";
+        L.appendChild(note);
+      }
+      note.textContent = "لا توجد أصناف مطابقة للفلترة الحالية. جرّب فئة أخرى أو ألغِ «المتوفر فقط».";
+      note.style.display = "";
+    } else if (note) note.style.display = "none";
+  }
+  function buildBar() {
+    if (bar) { fillCats(); return; }
+    var sbar = document.querySelector(".sbar");
+    if (!sbar) return;
+    bar = document.createElement("div");
+    bar.id = "p2bar";
+    bar.style.cssText = "display:flex;gap:8px;align-items:center;margin:8px 0 2px;direction:rtl";
+    sel = document.createElement("select");
+    sel.id = "p2cat"; sel.setAttribute("aria-label", "فلترة بالفئة");
+    sel.style.cssText = "flex:1;min-width:0;padding:10px;border:1px solid #d8d2bd;border-radius:10px;background:#fff;font:inherit;font-size:14px";
+    sel.onchange = function () { fCat = sel.value; applyFilter(); };
+    chip = document.createElement("button");
+    chip.type = "button"; chip.id = "p2stock"; chip.textContent = "المتوفر فقط";
+    chip.style.cssText = "flex:none;padding:10px 14px;border:1px solid #205442;border-radius:999px;background:#fff;color:#205442;font:inherit;font-size:14px;font-weight:700;cursor:pointer";
+    chip.onclick = function () {
+      fStock = !fStock;
+      chip.style.background = fStock ? "#205442" : "#fff";
+      chip.style.color = fStock ? "#fff" : "#205442";
+      applyFilter();
+    };
+    bar.appendChild(sel); bar.appendChild(chip);
+    sbar.insertAdjacentElement("afterend", bar);
+    fillCats();
+  }
+  function hookRender() {
+    var rg = window.renderGallery;
+    if (!rg || rg.__p2) return;
+    var w = function () {
+      var r = rg.apply(this, arguments);
+      try { buildBar(); applyFilter(); hookShare(); } catch (e) {}
+      return r;
+    };
+    w.__p2 = 1;
+    window.renderGallery = w;
+  }
+
+  /* ---------- تشغيل ---------- */
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    if ($("gq") && window.renderGallery) {
+      hookRender(); buildBar(); hookShare();
+      clearInterval(iv);
+    } else if (tries > 60) clearInterval(iv);
+  }, 200);
+
+  // للاختبار فقط
+  window.__p2 = { shareCaption: shareCaption, stockOf: stockOf };
+})();
