@@ -1,7 +1,7 @@
 /* Phase 2 - فلترة الفئة/المتوفر + مشاركة واتساب بضغطة واحدة من غير سعر
    يُحمَّل بعد phase1.js. لا يغيّر أي وظيفة قائمة: يضيف شريط فلترة تحت
-   شريط البحث، ويجعل زر «مشاركة من غير سعر» في العارض يرسل الصورة
-   مع الكود واسم الصنف نصًا جاهزًا (من غير سعر ولا كمية). */
+   شريط البحث، ويجعل زر «مشاركة من غير سعر» في العارض يرسل بطاقة
+   الصورة وحدها دون نص مرافق (الكود والاسم مطبوعان على البطاقة أصلًا). */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -16,35 +16,20 @@
     var q = 0; rows.forEach(function (r) { q += (+r[2] || 0); });
     return q;
   }
-  function itemName(it) {
-    var rows = rowsForN((it && (it.name || it.label)) || "");
-    return (rows && rows[0] && rows[0][1]) || "";
-  }
   function toast(m) {
     var t = AG("toast"); if (t) { t(m); return; }
     var d = $("toast"); if (d) { d.textContent = m; d.className = "show"; setTimeout(function () { d.className = ""; }, 1800); }
   }
-  // نص المشاركة: الكود + الاسم + الفئة فقط — من غير سعر ولا كمية أبدًا
-  function shareCaption(it) {
-    var cd = codeOfN((it && (it.name || it.label)) || "");
-    var nm = itemName(it);
-    var lines = [];
-    if (cd) lines.push(cd);
-    if (nm) lines.push(nm);
-    if (it && it.cat) lines.push((it.sec ? it.sec + " / " : "") + it.cat);
-    return lines.join("\n");
-  }
-
   /* ---------- 1) مشاركة واتساب بضغطة واحدة من غير سعر ---------- */
+  // البطاقة وحدها دون نص مرافق: الكود والاسم مطبوعان عليها، فلا تكرار
   function shareNoPrice(it, btn) {
     if (!it) return;
-    var text = shareCaption(it);
     var cd = codeOfN(it.name || it.label || "") || "item";
     var old = btn ? btn.innerHTML : "";
     if (btn) { btn.disabled = true; btn.textContent = "جاري التجهيز..."; }
     var fin = function () { if (btn) { btn.disabled = false; btn.innerHTML = old; } };
     var url = it.id && typeof window.gUrl === "function" ? window.gUrl(it.id, "s2048") : (it.big || "");
-    if (!url) { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); fin(); return; }
+    if (!url) { toast("تعذر تجهيز المشاركة، تأكد من الإنترنت وحاول تاني"); fin(); return; }
     fetch(url).then(function (r) { if (!r.ok) throw 1; return r.blob(); }).then(function (b) {
       if (!b.type || b.type.indexOf("image/") !== 0) throw 1;
       // بطاقة من غير سعر إن توفرت دالة البطاقات، وإلا الصورة نفسها
@@ -52,10 +37,10 @@
     }).then(function (b) {
       var f = new File([b], cd + ".jpg", { type: b.type || "image/jpeg" });
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
-        return navigator.share({ files: [f], text: text });
+        return navigator.share({ files: [f] });
       }
-      // بديل: نص واتساب جاهز + رابط الصورة
-      window.open("https://wa.me/?text=" + encodeURIComponent(text + "\nرابط الصورة: " + url), "_blank");
+      // بديل عند غياب المشاركة المباشرة: رابط الصورة وحده
+      window.open("https://wa.me/?text=" + encodeURIComponent(url), "_blank");
     }).then(fin, function (e) {
       fin();
       if (!e || e.name !== "AbortError") toast("تعذر تجهيز المشاركة، تأكد من الإنترنت وحاول تاني");
@@ -199,5 +184,5 @@
   }, 200);
 
   // للاختبار فقط
-  window.__p2 = { shareCaption: shareCaption, stockOf: stockOf };
+  window.__p2 = { stockOf: stockOf };
 })();
