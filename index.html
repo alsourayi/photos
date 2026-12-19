@@ -637,7 +637,7 @@ async function renderGallery(){window.__DATAOK=!!(G.items&&G.items.length);
       d.onclick=()=>{gCat=c;gCatS=CS;history.pushState({g:1,c:c,s:CS},"");renderGallery();window.scrollTo(0,0)};g.appendChild(d)});
     L.appendChild(g);
   }else{
-    const MN="أصناف الشهر",MON=(G.month||[]).map(x=>String(x).trim()),mi=o=>{const c=codeOf(o.n);return MON.findIndex(x=>c===x||c.indexOf(x+"-")===0)};const MM=(gCat===MN&&!q);const m=MM?[]:visC.filter(o=>inSec(o)&&(!gCat||(o.c===gCat&&(!gCatS||o.s===gCatS)))&&(!q||codeOf(o.n).toLowerCase().replace(/\s/g,"").includes(q)||o.c.includes(gQ.trim())||((window.__p1Hit&&window.__p1Hit(o))||false)));
+    const MN="أصناف الشهر",MON=(G.month||[]).map(x=>String(x).trim()),mi=o=>{const c=codeOf(o.n);return MON.findIndex(x=>c===x||c.indexOf(x+"-")===0)};const MM=(gCat===MN&&!q);const available=!!window.__p2AvailableOnly?.(gCat,gCatS);const positive=rs=>!!rs&&rs.reduce((total,r)=>total+(Number(r[2])||0),0)>0;const m=MM?[]:visC.filter(o=>(!available||positive(rowsFor(o.n)))&&inSec(o)&&(!gCat||(o.c===gCat&&(!gCatS||o.s===gCatS)))&&(!q||codeOf(o.n).toLowerCase().replace(/\s/g,"").includes(q)||o.c.includes(gQ.trim())||((window.__p1Hit&&window.__p1Hit(o))||false)));
     if(gCatS===CS)m.sort((a,b)=>((codeOf(b.n)===gCat)-(codeOf(a.n)===gCat))||codeOf(a.n).localeCompare(codeOf(b.n),undefined,{numeric:true}));
     bb.hidden=false;$("backTitle").textContent=(gCat?gCat+" ":"نتائج البحث ")+"("+new Set(m.map(PK)).size+")";
     const groups={};m.forEach(o=>{const k=gCat?"":o.s+" / "+o.c;(groups[k]=groups[k]||[]).push(mkItem(o))});
@@ -650,9 +650,10 @@ async function renderGallery(){window.__DATAOK=!!(G.items&&G.items.length);
       prods.forEach(prod=>{const it=prod[0];const c=document.createElement("div");c.className="gi";const im=document.createElement("img");im.alt=it.label;im.loading="lazy";im.decoding="async";im.onerror=()=>{if(it.id&&!im.dataset.r){im.dataset.r=1;im.src=thumbUrl(it.id,300)}else{im.style.visibility="hidden";c.classList.add("err")}};im.src=it.src;if(it.sec===CS)frameImage(im,it);c.appendChild(im);const sp=document.createElement("span");sp.textContent=dispL(it.label);{const dm=prod.length>1?prod.map(x=>{const m=String(x.name).match(/\((\d+)\s*أبواب\)/);const r=m&&rowsFor(x.name);return r&&r.length===1&&r!==PI[pcode(x.name)]?[m[1],r[0][3]]:null}):[];if(dm.length>1&&dm.every(Boolean)){const pd=document.createElement("div");pd.style.cssText="direction:rtl;font-weight:700;color:#ffe08a;font-size:11.5px;line-height:1.35";dm.forEach(d=>{const l=document.createElement("div");const b=document.createElement("bdi");b.dir="rtl";b.textContent=d[0]+" أبواب: "+(d[1]>0?d[1]+" ريال":"بدون سعر");l.appendChild(b);pd.appendChild(l)});sp.appendChild(pd)}else{const pls=prLines(it.name,6);if(pls.length){if(pls.length>1&&pls[0].d&&sp.firstChild){const cm=String(it.label).match(/^(\d{3}-\d{3,4}(?:-[A-Za-z])?)-[\d|×x]+/);if(cm)sp.firstChild.textContent=cm[1]}const pd=document.createElement("div");pd.style.cssText="direction:rtl;font-weight:700;color:#ffe08a;font-size:"+(pls.length>4?"10":pls.length>1?"11.5":"12")+"px;line-height:1.3";pls.forEach(q=>{const l=document.createElement("div");const pb=document.createElement("bdi");pb.dir="rtl";pb.textContent=(q.d?q.d+": ":"")+q.t;l.appendChild(pb);pd.appendChild(l)});sp.appendChild(pd)}}}c.appendChild(sp);if(prod.length>1){const bd=document.createElement("em");bd.className="pc";bd.textContent="\u{1F5BC} "+prod.length;c.appendChild(bd)}prod.forEach(x=>LIST.push(x));c._it=it;c.onclick=()=>{IDX=LIST.indexOf(it);openOv(it)};g.appendChild(c)});
       wrap.appendChild(g);L.appendChild(wrap)});
     if(!MM&&gCatS!==CS){const have=new Set(visC.map(o=>pcode(o.n)).filter(Boolean));const nz=t=>String(t).toLowerCase().replace(/\s/g,"");
-      if(q){const seen=new Set();Object.keys(PI).forEach(c=>{if(have.has(c))return;const rs=PI[c];if(nz(c).includes(q)||rs.some(x=>nz(x[1]).includes(q)))PHL.push({c:c,rs:rs})});NC.forEach(x=>{if(nz(x[1]).includes(q))PHL.push({c:"",rs:[x]})})}
-      else if(gCat&&gCat!=="أصناف الشهر"){const pm={};visC.forEach(o=>{const p=pcode(o.n).slice(0,3);if(!p)return;const k=o.s+"|"+o.c;(pm[p]=pm[p]||{})[k]=(pm[p][k]||0)+1});
-        Object.keys(PI).forEach(c=>{if(have.has(c))return;const m=pm[c.slice(0,3)];if(!m)return;const tot=Object.values(m).reduce((a,b)=>a+b,0);const top=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];if(top[1]/tot<0.9)return;const [ts,tc]=top[0].split("|");if(tc===gCat&&(!gCatS||ts===gCatS))PHL.push({c:c,rs:PI[c]})})}
+      const pm={};if(gCat){visC.forEach(o=>{const p=pcode(o.n).slice(0,3);if(!p)return;const k=o.s+"|"+o.c;(pm[p]=pm[p]||{})[k]=(pm[p][k]||0)+1})}
+      const inCat=c=>{if(!gCat)return true;const t=pm[c.slice(0,3)];if(!t)return false;const tot=Object.values(t).reduce((a,b)=>a+b,0),top=Object.entries(t).sort((a,b)=>b[1]-a[1])[0];if(top[1]/tot<0.9)return false;const [ts,tc]=top[0].split("|");return tc===gCat&&(!gCatS||ts===gCatS)};
+      if(q||gCat){Object.keys(PI).forEach(c=>{const rs=PI[c];if(have.has(c)||!inCat(c)||(available&&!positive(rs)))return;if(!q||nz(c).includes(q)||rs.some(x=>nz(x[1]).includes(q)))PHL.push({c:c,rs:rs})});
+        if(q&&!gCat)NC.forEach(x=>{if((!available||positive([x]))&&nz(x[1]).includes(q))PHL.push({c:"",rs:[x]})})}
       if(PHL.length){{const rk=p=>q&&p.c?(nz(p.c).startsWith(q)?0:nz(p.c).includes(q)?1:2):2;PHL.sort((a,b)=>rk(a)-rk(b)||(a.c||"\uffff").localeCompare(b.c||"\uffff")||String(a.rs[0][1]).localeCompare(String(b.rs[0][1])))}const wr=document.createElement("div");wr.className="gc";const h2=document.createElement("div");h2.className="sech";h2.textContent="بدون صورة ("+PHL.length+")";wr.appendChild(h2);const g2=document.createElement("div");g2.className="grid";
         PHL.slice(0,300).forEach(p=>{const c=document.createElement("div");c.className="gi nop ph";if(p.c){const b=document.createElement("b");b.dir="ltr";b.style.cssText="display:block;text-align:left;color:#1d3fc4";b.textContent=p.c;c.appendChild(b)}p.rs.forEach(x=>c.appendChild(mkPL(x[1],x[3],x[2])));g2.appendChild(c)});wr.appendChild(g2);L.appendChild(wr)}}
     function monthRender(){
@@ -681,7 +682,7 @@ async function renderGallery(){window.__DATAOK=!!(G.items&&G.items.length);
         w.appendChild(mi);g.appendChild(w)});
       L.appendChild(g);
     }
-    if(MM)monthRender();else if(!m.length&&!PHL.length)L.innerHTML='<div class="card hint">'+(gCat?"لا توجد صور في هذه الفئة حاليا.":"لا توجد نتائج.")+'</div>';
+    if(MM)monthRender();else if(!m.length&&!PHL.length)L.innerHTML='<div class="card hint">'+(available?"لا توجد أصناف بكمية متاحة. ألغِ «المتوفر فقط» لعرض بقية النتائج.":gCat?"لا توجد صور مطابقة في هذه الفئة حاليًا.":"لا توجد نتائج.")+'</div>';
   }
   $("gStat").textContent=visC.length+" صورة · "+APPV.split(" ")[0];
   $("galN").textContent="("+visC.length+") "+APPV.split(" ")[0];
@@ -1091,7 +1092,7 @@ pb.onclick=async()=>{const old=pb.textContent;pb.disabled=true;try{
 </script>
 <script src="quote.js?v=40"></script>
 <script src="phase1.js?v=16"></script>
-<script src="phase2.js?v=6"></script>
+<script src="phase2.js?v=7"></script>
 <script>
 (function(){
   function showErr(){

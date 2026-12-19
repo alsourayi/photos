@@ -63,91 +63,56 @@
   }
 
   /* ---------- 2) فلترة بالفئة / المتوفر ---------- */
-  var fCat = "", fStock = false, bar = null, sel = null, chip = null;
-  var fetchedCats = null, fetchingCats = false;
-  function catsFrom(items) {
-    var seen = {}, out = [];
-    (items || []).forEach(function (o) {
-      if (!o || !o.c) return;
-      var k = o.s + "|" + o.c;
-      if (!seen[k]) { seen[k] = 1; out.push({ sec: o.s, cat: o.c }); }
-    });
-    out.sort(function (a, b) { return (a.sec + a.cat).localeCompare(b.sec + b.cat, "ar"); });
-    return out;
+  var fStock = false, bar = null, sel = null, chip = null, info = null, catsKey = "";
+  function visibleItems() {
+    var g = AG("G"), hidden = AG("HID");
+    return ((g && g.items) || []).filter(function (o) { return o && o.s && o.c && !(hidden && hidden.has(o.i)); });
   }
-  function categories() {
-    var g = AG("G");
-    var cats = catsFrom(g && g.items);
-    if (cats.length) return cats;
-    if (fetchedCats) return fetchedCats;
-    // البيانات قد تصل بعد بناء الشريط: اجلبها مباشرة كبديل
-    if (!fetchingCats && window.fetch) {
-      fetchingCats = true;
-      fetch("gallery.json?v=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
-        fetchedCats = catsFrom(d && d.items);
-        fillCats();
-      }).catch(function () { fetchingCats = false; });
+  function selectedCategory() {
+    var c = AG("gCat"), s = AG("gCatS");
+    return c && s && s.indexOf("__") !== 0 ? s + "|" + c : "";
+  }
+  function noCategoryStock(cat, sec) {
+    if (!cat || !sec || !AG("PRN") || sec.indexOf("__") === 0) return false;
+    var found = false, tracked = visibleItems().some(function (o) {
+      if (o.s !== sec || o.c !== cat) return false;
+      found = true;
+      return stockOf(o.n) !== null;
+    });
+    return found && !tracked;
+  }
+  window.__p2AvailableOnly = function (cat, sec) { return fStock && !noCategoryStock(cat, sec); };
+  function syncBar() {
+    if (!sel || !chip) return;
+    var keys = Array.from(new Set(visibleItems().map(function (o) { return o.s + "|" + o.c; }))).sort(function (a,b) { return a.localeCompare(b,"ar"); });
+    var sig = JSON.stringify(keys);
+    if (catsKey !== sig) {
+      catsKey = sig;
+      sel.replaceChildren(new Option("كل الفئات", ""));
+      keys.forEach(function (k) { sel.add(new Option(k.replace("|", " / "),k)); });
     }
-    return [];
+    var key = selectedCategory(); sel.value = keys.indexOf(key) >= 0 ? key : "";
+    var unavailable = noCategoryStock(AG("gCat"),AG("gCatS"));
+    var active = fStock && !unavailable;
+    chip.disabled = unavailable;
+    chip.style.opacity = unavailable ? ".52" : "1";
+    chip.setAttribute("aria-pressed",String(active));
+    chip.style.background = active ? "#205442" : "#fff";
+    chip.style.color = active ? "#fff" : "#205442";
+    info.hidden = !unavailable;
   }
-  function fillCats() {
-    if (!sel) return 0;
-    var cur = sel.value, cats = categories();
-    if (!cats.length) {
-      if (!sel.options.length) {
-        var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "كل الفئات"; sel.appendChild(o0);
-      }
-      return 0;
+  function openCategory(value) {
+    var split = value.indexOf("|"), section = split < 0 ? "" : value.slice(0,split), cat = split < 0 ? "" : value.slice(split+1);
+    if (section && section !== "بلاطات موكيت" && gSec && gSec !== section) {
+      gSec = "";
+      ["gAll","gHome","gOff"].forEach(function (id) { $(id).className = id === "gAll" ? "" : "sec"; });
     }
-    if (sel.options.length === cats.length + 1) return cats.length;
-    sel.innerHTML = "";
-    var o1 = document.createElement("option"); o1.value = ""; o1.textContent = "كل الفئات"; sel.appendChild(o1);
-    cats.forEach(function (c) {
-      var o = document.createElement("option");
-      o.value = c.sec + "|" + c.cat; o.textContent = c.sec + " / " + c.cat;
-      sel.appendChild(o);
-    });
-    sel.value = cur;
-    return cats.length;
-  }
-  // إعادة محاولة دورية حتى تمتلئ القائمة مهما تأخرت البيانات
-  var fillTries = 0;
-  var fillIv = setInterval(function () {
-    fillTries++;
-    if (fillCats() > 0 || fillTries > 120) clearInterval(fillIv);
-  }, 500);
-  function applyFilter() {
-    var L = $("gList"); if (!L) return;
-    var any = !!(fCat || fStock), shown = 0;
-    L.querySelectorAll(".gi").forEach(function (card) {
-      var it = card._it;
-      if (!it) return; // بطاقات بلا صنف (بدون صورة/أقسام) تبقى كما هي
-      var ok = true;
-      if (fCat && (it.sec + "|" + it.cat) !== fCat) ok = false;
-      if (ok && fStock) { var st = stockOf(it.name || it.label || ""); if (!(st > 0)) ok = false; }
-      card.style.display = ok ? "" : "none";
-      if (ok) shown++;
-    });
-    // إخفاء عناوين المجموعات الفارغة بعد الفلترة
-    L.querySelectorAll(".gc").forEach(function (wrap) {
-      var vis = false;
-      wrap.querySelectorAll(".gi").forEach(function (c) { if (c.style.display !== "none") vis = true; });
-      wrap.style.display = vis ? "" : "none";
-    });
-    var note = $("p2note");
-    if (any && !shown) {
-      if (!note) {
-        note = document.createElement("div");
-        note.id = "p2note"; note.className = "card hint";
-        note.style.cssText = "text-align:center;padding:22px 12px";
-        L.appendChild(note);
-      }
-      note.textContent = "لا توجد أصناف مطابقة للفلترة الحالية. جرّب فئة أخرى أو ألغِ «المتوفر فقط».";
-      note.style.display = "";
-    } else if (note) note.style.display = "none";
+    gCat = cat; gCatS = section;
+    history.pushState(cat ? {g:1,c:cat,s:section} : {g:1}, "");
+    window.renderGallery(); window.scrollTo(0,0);
   }
   function buildBar() {
-    if (bar) { fillCats(); return; }
+    if (bar) { syncBar(); return; }
     var sbar = document.querySelector(".sbar");
     if (!sbar) return;
     bar = document.createElement("div");
@@ -156,26 +121,25 @@
     sel = document.createElement("select");
     sel.id = "p2cat"; sel.setAttribute("aria-label", "فلترة بالفئة");
     sel.style.cssText = "flex:1 1 auto;width:auto;min-width:0;max-width:none;box-sizing:border-box;padding:10px;border:1px solid #d8d2bd;border-radius:10px;background:#fff;font:inherit;font-size:14px";
-    sel.onchange = function () { fCat = sel.value; applyFilter(); };
+    sel.onchange = function () { openCategory(sel.value); };
     chip = document.createElement("button");
     chip.type = "button"; chip.id = "p2stock"; chip.textContent = "المتوفر فقط";
     chip.style.cssText = "flex:0 0 auto;width:auto;min-width:0;box-sizing:border-box;white-space:nowrap;margin:0;padding:10px 14px;border:1px solid #205442;border-radius:999px;background:#fff;color:#205442;font:inherit;font-size:14px;font-weight:700;cursor:pointer";
-    chip.onclick = function () {
-      fStock = !fStock;
-      chip.style.background = fStock ? "#205442" : "#fff";
-      chip.style.color = fStock ? "#fff" : "#205442";
-      applyFilter();
-    };
+    chip.onclick = function () { fStock = !fStock; window.renderGallery(); };
     bar.appendChild(sel); bar.appendChild(chip);
     sbar.insertAdjacentElement("afterend", bar);
-    fillCats();
+    info = document.createElement("p");info.id = "p2stockinfo";
+    info.textContent = "المخزون غير مسجل لهذه الفئة؛ الصور معروضة دون تأكيد التوفر.";
+    info.style.cssText = "font-size:12px;margin:6px 0;color:#4b6057;line-height:1.5";
+    bar.insertAdjacentElement("afterend", info);
+    syncBar();
   }
   function hookRender() {
     var rg = window.renderGallery;
     if (!rg || rg.__p2) return;
     var w = function () {
       var r = rg.apply(this, arguments);
-      try { buildBar(); applyFilter(); hookShare(); } catch (e) {}
+      try { buildBar(); hookShare(); } catch (e) {}
       return r;
     };
     w.__p2 = 1;
