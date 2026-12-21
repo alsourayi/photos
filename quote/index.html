@@ -477,7 +477,9 @@ function renderSheet(){
   const rows=items.map((it,i)=>{
     const val=(+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100),vat=val*rate/100;
     const tech=[[it.model&&'الموديل: '+esc(it.model),it.size&&'المقاس: '+ar(it.size),it.color&&'اللون: '+ar(it.color)].filter(Boolean).join(' · '),it.spec&&ar(it.spec)].filter(Boolean).join('\n');
-    return `<tr><td class="ed-index">${i+1}</td><td class="ed-d"><b>${esc(it.desc)||'—'}</b>${tech?`<small>${esc(tech)}</small>`:''}</td><td><bdi>${esc(it.unit||'قطعة')}</bdi></td><td>${money(+it.qty||0)}</td><td>${money(+it.price||0)}${+it.disc>0?`<small class="ed-off">خصم ${ar(+it.disc)}%</small>`:''}</td><td>${money(val)}</td><td>${money(vat)}</td><td class="ed-value">${money(val+vat)}</td></tr>`;
+    const detail=`<b>${esc(it.desc)||'—'}</b>${tech?`<small>${esc(tech)}</small>`:''}`;
+    const withPhoto=it.img?`<div class="ed-item-content"><div class="ed-item-detail">${detail}</div><span class="ed-item-photo"><img src="${esc(it.img)}" alt="صورة المنتج"></span></div>`:detail;
+    return `<tr><td class="ed-index">${i+1}</td><td class="ed-d">${withPhoto}</td><td><bdi>${esc(it.unit||'قطعة')}</bdi></td><td>${money(+it.qty||0)}</td><td>${money(+it.price||0)}${+it.disc>0?`<small class="ed-off">خصم ${ar(+it.disc)}%</small>`:''}</td><td>${money(val)}</td><td>${money(vat)}</td><td class="ed-value">${money(val+vat)}</td></tr>`;
   }).join('');
   const fmtD=x=>`${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}/${x.getFullYear()}`;
   const ref=[['التاريخ',fmtD(d)],['رقم العرض',`<bdi>${esc(S.no)}</bdi>`],
@@ -595,6 +597,7 @@ async function makePdf(){
     const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
     for(const [i,p] of pages.entries()){
       p.querySelector('.ed-page-no').textContent=(i+1)+' / '+pages.length;
+      await Promise.all([...p.querySelectorAll('.ed-item-photo img')].map(im=>im.decode().catch(()=>{throw new Error('تعذّر تحميل صورة منتج في الصفحة '+(i+1)+'. أعد رفع الصورة وحاول مرة أخرى.')})));
       const canvas=await html2canvas(p,{scale:2,backgroundColor:'#fff',useCORS:true,logging:false,width:794,height:1122,windowWidth:1100,scrollX:0,scrollY:0});
       if(!canvas.width||!canvas.height)throw new Error('تعذّر رسم الصفحة '+(i+1));if(i)pdf.addPage();pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);canvas.width=0;canvas.height=0;
     }
@@ -661,7 +664,12 @@ function rowToItem(prod,r,img){
   return {desc,model:String(prod.label||"").replace(/\s*\(\d+\)\s*$/,"").replace(/^(\d{3}-\d{3,4})-[\d|]+$/,"$1"),size,color,unit:"قطعة",qty:1,price:+r[3]||0,img:img||"",avail:r[2]};
 }
 let pkTarget=null;
-async function imgOf(prod){if(!prod.id)return "";try{const r=await fetch(CAT.thumbUrl(prod.id,600));if(!r.ok)return "";return await shrinkImg(await r.blob())}catch(e){return ""}}
+async function imgOf(prod){
+  if(!prod.id)return "";
+  const urls=[CAT.thumbUrl(prod.id,600),CAT.cachedThumb?.(prod.id)].filter(Boolean);
+  for(const u of new Set(urls))try{const r=await fetch(u);if(r.ok)return await shrinkImg(await r.blob())}catch(e){}
+  return "";
+}
 function pkClose(){$("pk").hidden=true;document.body.style.overflow=""}
 function pkOpen(q){$("pk").hidden=false;document.body.style.overflow="hidden";$("pkQ").value=typeof q==="string"?q:"";pkList();setTimeout(()=>$("pkQ").focus(),100)}
 function pkList(){const B=$("pkB");B.innerHTML="";const q=$("pkQ").value;const res=CAT.search(q);
@@ -777,6 +785,10 @@ bList.onclick=()=>{renderOv();ov.style.display="flex"};
 .ed-table td.ed-index{font-family:Arial,sans-serif;font-size:10.5px;font-weight:700}
 .ed-table td.ed-d b{font-size:12.4px;display:block;white-space:pre-wrap}
 .ed-table td.ed-d small{display:block;font-size:11px;white-space:pre-wrap;color:var(--ed-s);line-height:1.55;margin-top:2px}
+.ed-item-content{display:flex;gap:7px;align-items:flex-start}
+.ed-item-detail{flex:1;min-width:0}
+.ed-item-photo{display:flex;align-items:center;justify-content:center;flex:none;width:88px;height:62px}
+.ed-item-photo img{display:block;width:auto;height:auto;max-width:100%;max-height:100%}
 .ed-table td.ed-value{font-weight:700}
 .ed-off{display:block;font-size:9.2px;color:var(--ed-red);margin-top:2px}
 .ed-close{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:26px;align-items:start;margin-top:2px}
