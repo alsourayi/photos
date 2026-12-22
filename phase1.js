@@ -323,7 +323,7 @@ function waAsk(it){
 var panel=null,quoteAdd=null,viewerFooter=null;
 function sizeViewer(){
   var ov=$('ov');if(!ov||!viewerFooter||!viewerFooter.offsetHeight)return;
-  ov.style.setProperty('--ov-footer',viewerFooter.offsetHeight+'px');
+  ov.style.setProperty('padding-bottom',(12+viewerFooter.offsetHeight)+'px','important');
 }
 function stockOf(name){
   var rows=rowsForN(name);if(!rows||!rows.length)return null;
@@ -521,7 +521,7 @@ function css2(){
   if(document.getElementById("p1css2"))return;
   var s=document.createElement("style");s.id="p1css2";
   s.textContent=[
-  "#ov{box-sizing:border-box;padding-bottom:calc(12px + var(--ov-footer, 72px))}",
+  "#ov{box-sizing:border-box;padding-bottom:84px}",
   "#ov > .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}",
   "#ov > .row>#ovQuoteAdd{flex:0 0 100%;width:100%;min-height:44px;padding:8px 10px;border-radius:12px;background:#0b4a8f;color:#fff;font-size:16px;font-weight:800}",
   "#ov > .row>#ovQuoteAdd[hidden]{display:none}",
