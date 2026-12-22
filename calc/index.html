@@ -425,7 +425,7 @@ $('cxUse').onclick=function(){
   try{
     var KEY='photos-quote-v1';
     var S=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(!S||!Array.isArray(S.items)){S={no:'',date:'',valid:7,rep:'',client:{name:'',org:'',phone:'',city:'جدة',del:'pct'},pDel:15,pVat:15,terms:'',area:'',sqm:0,fixed:0,instLabel:'التوصيل والتركيب',items:[]}}
+    if(!S||!Array.isArray(S.items)){S={no:'',date:'',valid:7,rep:'',client:{name:'',org:'',phone:'',city:'جدة',del:'pctIncl'},pDel:15,pVat:15,terms:'',area:'',sqm:0,fixed:0,instLabel:'التوصيل والتركيب',items:[]}}
     var last=S.items[S.items.length-1];
     if(S.items.length===1&&last&&!last.desc&&!(+last.price)&&!last.img)S.items.pop();
     S.items.push(it);
