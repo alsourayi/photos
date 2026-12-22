@@ -320,7 +320,11 @@ function waAsk(it){
   ov.appendChild(bx);document.body.appendChild(ov);
 }
 /* ---------- بطاقة الصنف داخل العارض ---------- */
-var panel=null;
+var panel=null,quoteAdd=null,viewerFooter=null;
+function sizeViewer(){
+  var ov=$('ov');if(!ov||!viewerFooter||!viewerFooter.offsetHeight)return;
+  ov.style.setProperty('--ov-footer',viewerFooter.offsetHeight+'px');
+}
 function stockOf(name){
   var rows=rowsForN(name);if(!rows||!rows.length)return null;
   var q=0;rows.forEach(function(r){q+=(+r[2]||0)});
@@ -340,12 +344,19 @@ function buildPanel(){
   panel=document.createElement("div");panel.id="p1card";
   var cap=$("ovCap");if(!cap)return;
   cap.insertAdjacentElement("afterend",panel);
+  viewerFooter=$('ovDl').parentElement;
+  quoteAdd=document.createElement('button');quoteAdd.type='button';quoteAdd.id='ovQuoteAdd';quoteAdd.hidden=true;
+  quoteAdd.innerHTML=ICO.quote+' أضف لعرض سعر';viewerFooter.prepend(quoteAdd);
+  if(window.ResizeObserver)new ResizeObserver(sizeViewer).observe(viewerFooter);
+  else window.addEventListener('resize',sizeViewer);
+
 }
 function fillPanel(it){
   buildPanel();if(!panel)return;
   panel.innerHTML="";
   var oi=$("ovImg");
-  if(!it||it.local){panel.style.display="none";if(oi)oi.style.maxHeight="";return}
+  if(!it||it.local){panel.style.display="none";if(quoteAdd){quoteAdd.hidden=true;quoteAdd.onclick=null}if(oi)oi.style.maxHeight="";sizeViewer();return}
+  panel.scrollTop=0;
   if(oi)oi.style.maxHeight="42dvh";
   var name=it.name||it.label||"",cd=codeOfN(name),pc=pcodeOf(name);
   var rows=rowsForN(name);
@@ -380,12 +391,14 @@ function fillPanel(it){
     var done=function(){toast("تم نسخ رابط الصنف")};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){toast(u)})}else{var ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast(u)}ta.remove()}
   });
-  mk(ICO.quote+" أضف لعرض سعر",function(){
-    if(window.__qOpen){window.__qOpen([{id:it.id,name:it.name,cat:it.cat,label:it.label||cd}]);toast("أُضيف إلى عرض السعر")}
+  if(quoteAdd){quoteAdd.hidden=false;quoteAdd.onclick=function(e){
+    e.stopPropagation();
+    if(window.__qOpen)window.__qOpen([{id:it.id,name:it.name,cat:it.cat,label:it.label||cd}]);
     else toast("افتح عرض السعر من الشريط السفلي");
-  },"q");
+  }}
   panel.appendChild(row);
   panel.style.display="block";
+  sizeViewer();
 }
 window.__p1Card=fillPanel;
 /* ---------- عرض شبكي خاص (مفضلة / أقسام) ---------- */
@@ -508,7 +521,13 @@ function css2(){
   if(document.getElementById("p1css2"))return;
   var s=document.createElement("style");s.id="p1css2";
   s.textContent=[
-  "#p1card{background:#fff;border-radius:14px;padding:10px 12px;margin-top:6px;max-height:32dvh;overflow-y:auto;text-align:start;-webkit-overflow-scrolling:touch}",
+  "#ov{box-sizing:border-box;padding-bottom:calc(12px + var(--ov-footer, 72px))}",
+  "#ov > .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}",
+  "#ov > .row>#ovQuoteAdd{flex:0 0 100%;width:100%;min-height:44px;padding:8px 10px;border-radius:12px;background:#0b4a8f;color:#fff;font-size:16px;font-weight:800}",
+  "#ov > .row>#ovQuoteAdd[hidden]{display:none}",
+  "#ov > .row>button:not(#ovQuoteAdd){flex:1 1 auto;min-height:42px;width:auto;padding:7px 9px;font-size:13px;line-height:1.3}",
+  "#ovImg{min-height:0;flex-shrink:1;object-fit:contain}",
+  "#p1card{min-height:0;flex-shrink:1;overscroll-behavior:contain;background:#fff;border-radius:14px;padding:10px 12px;margin-top:6px;max-height:32dvh;overflow-y:auto;text-align:start;-webkit-overflow-scrolling:touch}",
   ".p1c-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
   ".p1c-code{font-weight:800;color:#1d3fc4;font-size:16px;unicode-bidi:isolate}",
   ".p1c-name{font-weight:700;color:#1f4e3d;font-size:15px}",
