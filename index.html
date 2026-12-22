@@ -529,10 +529,15 @@ const CLM={"أسود":/BLACK/i,"اسود":/BLACK/i,"بني":/BROWN/i,"بيج":/B
 function colF(name,a){if(!a)return a;const b=String(name).replace(/\.[^.]+$/,"").replace(/\s*\(\d+\)\s*$/,"").trim();const c=b.match(/\s([\u0600-\u06FF]+)$/);if(!c||!CLM[c[1]])return a;const f=a.filter(x=>CLM[c[1]].test(String(x[1])));return f.length&&f.length<a.length?f:a}
 function rowsFor(name){const a=colF(name,PI[pcode(name)]||altRows(name));if(!a)return null;const m=String(name).replace(/\.[^.]+$/,"").match(/-(\d)D$/i)||String(name).match(/\((\d+)\s*أبواب\)/)||String(name).match(/(?:^|[^\d])(\d+)\s*باب/);if(m){const re=new RegExp("(^|\\D)"+m[1]+"\\s*باب");const f=a.filter(x=>re.test(x[1]));if(f.length)return f}const sm=String(name).match(/^\d{3}-\d{3,4}(?:-[A-Za-z])?-([\d|]+)/);if(sm){const zs=sm[1].split("|").filter(Boolean);const f2=a.filter(x=>zs.some(z=>new RegExp("(^|\\D)"+z+"(\\D|$)").test(x[1])));if(f2.length)return f2}return a}
 function pdesc(d){let m=d.match(/(\d+)\s*باب/);if(m)return m[1]+" أبواب";m=d.match(/(\d{2,3})\s*[*xX×]\s*\d{2,3}/);if(m)return m[0];m=d.match(/(\d+)\s*كرسي/);if(m)return m[1]+" كراسي";m=d.match(/(\d{2,3})\s*(?:سم|cm)/i);if(m)return m[1];m=d.match(/(?<!\d)(100|120|140|160|180|200|220|240)(?!\d)/);return m?m[1]:""}
-function prLines(name,max){const a=rowsFor(name);if(!a)return [];const g=new Map();let ok=true;const rows=[];a.forEach(x=>{if(!(x[3]>0))return;const k=pdesc(x[1]);rows.push([k,x[1],x[3]])});if(rows.some(r=>r[0])){rows.forEach(r=>{const k=r[0]||r[1].replace(/\s+/g," ").slice(0,22);const e=g.get(k)||[];e.push(r[2]);g.set(k,e)})}else ok=false;const all0=a.filter(x=>x[3]>0).map(x=>x[3]);if(!all0.length)return [];const fm=v=>{const lo=Math.min(...v),hi=Math.max(...v);return lo===hi?lo+" ريال":lo+" - "+hi+" ريال"};if(ok&&g.size>1&&g.size<=(max||4))return [...g].map(([k,v])=>({d:k,t:fm(v)}));if(new Set(all0).size>1){const rs=a.filter(x=>x[3]>0);const W=rs.map(x=>x[1].replace(/[()]/g," ").split(/\s+/).filter(Boolean));const com=W[0].filter(w=>W.every(z=>z.includes(w)));const m2=new Map();rs.forEach((x,i)=>{let k=W[i].filter(w=>!com.includes(w)).map(w=>w.replace(/[^A-Za-z\u0600-\u06FF]/g,"")).filter(w=>w.length>1).join(" ");if(!k)k=x[1].slice(0,22);const e=m2.get(x[3])||[];if(!e.includes(k))e.push(k);m2.set(x[3],e)});if(m2.size>1&&m2.size<=(max||4))return [...m2].sort((p,q)=>q[0]-p[0]).map(([pp,ks])=>({d:ks.join(" / "),t:pp+" ريال"}))}
+// Confirmed per-size prices only. Do not feed these rows into inventory or stock movement.
+const MANUAL_DESK_PHOTO="010-0491-200|240.jpg";
+const MANUAL_PRICE_ROWS={"010-0491":[["010-0491","مكتب مدير 220 سم",null,2040],["010-0491","مكتب مدير 240 سم",null,2155]]};
+function manualPriceRows(name){const code=pcode(name);return code==="010-0491"&&!PI[code]?.some(r=>r[3]>0)?MANUAL_PRICE_ROWS[code]:null}
+function pricedRowsFor(name){return manualPriceRows(name)||rowsFor(name)}
+function prLines(name,max){const manual=manualPriceRows(name);if(manual)return manual.map(r=>({d:pdesc(r[1])+" سم",t:r[3]+" ريال"}));const a=rowsFor(name);if(!a)return [];const g=new Map();let ok=true;const rows=[];a.forEach(x=>{if(!(x[3]>0))return;const k=pdesc(x[1]);rows.push([k,x[1],x[3]])});if(rows.some(r=>r[0])){rows.forEach(r=>{const k=r[0]||r[1].replace(/\s+/g," ").slice(0,22);const e=g.get(k)||[];e.push(r[2]);g.set(k,e)})}else ok=false;const all0=a.filter(x=>x[3]>0).map(x=>x[3]);if(!all0.length)return [];const fm=v=>{const lo=Math.min(...v),hi=Math.max(...v);return lo===hi?lo+" ريال":lo+" - "+hi+" ريال"};if(ok&&g.size>1&&g.size<=(max||4))return [...g].map(([k,v])=>({d:k,t:fm(v)}));if(new Set(all0).size>1){const rs=a.filter(x=>x[3]>0);const W=rs.map(x=>x[1].replace(/[()]/g," ").split(/\s+/).filter(Boolean));const com=W[0].filter(w=>W.every(z=>z.includes(w)));const m2=new Map();rs.forEach((x,i)=>{let k=W[i].filter(w=>!com.includes(w)).map(w=>w.replace(/[^A-Za-z\u0600-\u06FF]/g,"")).filter(w=>w.length>1).join(" ");if(!k)k=x[1].slice(0,22);const e=m2.get(x[3])||[];if(!e.includes(k))e.push(k);m2.set(x[3],e)});if(m2.size>1&&m2.size<=(max||4))return [...m2].sort((p,q)=>q[0]-p[0]).map(([pp,ks])=>({d:ks.join(" / "),t:pp+" ريال"}))}
 return [{d:"",t:fm(all0)}]}
 window.prLines=prLines;
-function prLine(code){const a=rowsFor(code);if(!a)return "";const ps=a.map(x=>x[3]).filter(x=>x>0);if(!ps.length)return "";const lo=Math.min(...ps),hi=Math.max(...ps);return lo===hi?lo+" ريال":lo+" - "+hi+" ريال"}
+function prLine(code){const manual=manualPriceRows(code);if(manual)return manual.map(r=>pdesc(r[1])+" سم: "+r[3]+" ريال").join(" · ");const a=rowsFor(code);if(!a)return "";const ps=a.map(x=>x[3]).filter(x=>x>0);if(!ps.length)return "";const lo=Math.min(...ps),hi=Math.max(...ps);return lo===hi?lo+" ريال":lo+" - "+hi+" ريال"}
 window.prLine=prLine;
 const VNS="alsph7k2x9qd",VB="https://abacus.jasoncameron.dev/";
 const vday=o=>new Date(Date.now()+10800000-(o||0)*86400000).toISOString().slice(0,10);
@@ -544,7 +549,7 @@ async function showVis(){const st=document.getElementById("visOut");st.textConte
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="btnVis")showVis()});
 if(VSTAT)window.addEventListener("load",async()=>{const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:99999;background:#F3F2ED;padding:24px 16px;direction:rtl;font-family:inherit;overflow:auto";d.innerHTML='<div style="font-weight:700;font-size:20px;color:#205442;margin-bottom:14px">'+ICO.chart+' زيارات التطبيق</div><div id="stT" style="line-height:2.2;font-size:17px">...</div><button id="stX" style="margin-top:18px;padding:12px 20px;font-size:16px;border:0;border-radius:10px;background:#205442;color:#fff">فتح التطبيق</button>';document.body.appendChild(d);document.getElementById("stX").onclick=()=>{location.href=location.pathname};const n=x=>x||0;const ks=[0,1,2,3,4,5,6].map(i=>"d-"+vday(i));const v=await Promise.all(ks.map(vget).concat([vget("devices"),vget("opens"),vget("nd-"+vday()),vget("nd-"+vday(1))]));document.getElementById("stT").innerHTML="أجهزة اليوم: <b>"+n(v[0])+"</b><br>أجهزة أمس: <b>"+n(v[1])+"</b><br>مجموع آخر 7 أيام (كل يوم على حدة): <b>"+v.slice(0,7).reduce((a,b)=>a+n(b),0)+"</b><br>إجمالي المتصفحات (منذ البداية): <b>"+n(v[7])+"</b><br>إجمالي مرات الفتح: <b>"+n(v[8])+"</b><br>متصفحات جديدة اليوم: "+(n(v[9])>0?"<b style='background:#C7A64B;color:#13294b;border-radius:8px;padding:0 8px'>"+n(v[9])+"</b>":"<b>0</b>")+(n(v[10])>0?"<br>متصفحات جديدة أمس: <b>"+n(v[10])+"</b>":"")});
 function mkPL(desc,p,q){const d=document.createElement("div");d.dir="rtl";const a=document.createElement("bdi");a.dir="auto";a.textContent=desc;d.appendChild(a);d.appendChild(document.createTextNode(" : "));const b=document.createElement("bdi");b.dir="rtl";b.textContent=p>0?p+" ريال":"بدون سعر";d.appendChild(b);if(q!=null){const c=document.createElement("bdi");c.dir="rtl";c.style.cssText="color:#555;margin-inline-start:8px";c.textContent=" (المتاح: "+q+")";d.appendChild(c)}return d}
-function codeOf(n){return n.replace(/\.[^.]+$/,"")}
+function codeOf(n){return n===MANUAL_DESK_PHOTO?"010-0491":n.replace(/\.[^.]+$/,"")}
 function ft(u,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))}
 async function loadGallery(){
   {let fresh=null;for(let k=0;k<2&&!fresh;k++){try{const r=await ft("gallery.json?"+Date.now(),20000);fresh=await r.json()}catch(e){}}
@@ -744,7 +749,7 @@ function cardColorStock(rows){ if(rows.length<2)return []; const names={BLACK:"�
  try{
  const bm=await createImageBitmap(bl),F='"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif',W=1080,M=54,CW=W-2*M,P=16;
  const code0=(it.label||it.name||"").replace(/\.[^.]+$/,"").trim();let code=dispL(code0.replace(/^(\d{3}-\d{3,4})-[A-Za-z](?=-|$)/,"$1"));
- const rows=rowsFor(it.name||code0)||[];const cat=(it.cat||"").trim();
+ const rows=rowsFor(it.name||code0)||[], unknownStock=!!manualPriceRows(it.name||code0);const cat=(it.cat||"").trim();
  const nms=[...new Set(rows.map(r=>String(r[1]).trim()))];const nm=nms.length===1?nms[0]:cat;
  let lines=[],qty=0,priced=false;
  let qm=null;if(wp){qty=rows.reduce((a,r)=>a+(+r[2]||0),0);lines=prLines(it.name||code0,5);priced=lines.length>0;if(lines.length>1&&lines.every(l=>l.d)){const m0=new Map();rows.forEach(r=>{const k=pdesc(String(r[1]));m0.set(k,(m0.get(k)||0)+(+r[2]||0))});if(lines.every(l=>m0.has(l.d)))qm=m0}}
@@ -762,7 +767,7 @@ function cardColorStock(rows){ if(rows.length<2)return []; const names={BLACK:"�
  x.textBaseline="middle";x.direction="ltr";x.textAlign="center";
  x.font="700 40px "+F;const cw2=Math.ceil(x.measureText(code).width)+64;
  x.strokeStyle="#c9c7bf";x.lineWidth=3;x.fillStyle="#fff";rr(W-M-cw2,y,cw2,64,32);x.fill();x.stroke();x.fillStyle="#333";x.fillText(code,W-M-cw2/2,y+34);
- if(wp&&rows.length){const ok=qty>0,t=ok?"متوفر":"غير متوفر";x.font="700 36px "+F;try{x.direction="rtl"}catch(e){}const sw=Math.ceil(x.measureText(t).width)+60;x.fillStyle=ok?"#1f9d55":"#c0392b";rr(M,y,sw,64,32);x.fill();x.fillStyle="#fff";x.fillText(t,M+sw/2,y+34);x.direction="ltr"}
+ if(wp&&rows.length&&!unknownStock){const ok=qty>0,t=ok?"متوفر":"غير متوفر";x.font="700 36px "+F;try{x.direction="rtl"}catch(e){}const sw=Math.ceil(x.measureText(t).width)+60;x.fillStyle=ok?"#1f9d55":"#c0392b";rr(M,y,sw,64,32);x.fill();x.fillStyle="#fff";x.fillText(t,M+sw/2,y+34);x.direction="ltr"}
  y+=64+40;
  // name
  x.textAlign="right";try{x.direction="rtl"}catch(e){}x.fillStyle="#111";let fs=64;x.font="800 "+fs+"px "+F;
@@ -787,7 +792,7 @@ function cardColorStock(rows){ if(rows.length<2)return []; const names={BLACK:"�
        }else{x.fillText("الكمية: "+qty,M,y+112)}
   }else if(priced){
    x.textBaseline="middle";lines.forEach((l,i)=>{const cy=y+30+i*58;x.fillStyle="#222";x.font="700 40px "+F;x.textAlign="right";x.direction="rtl";x.fillText(l.d||nm,W-M,cy);x.fillStyle=navy;x.font="800 40px "+F;x.textAlign="left";x.direction="rtl";x.fillText(l.t.replace(/\s*ريال\s*$/,"")+" ريال",M,cy);if(qm){x.fillStyle="#666";x.font="400 36px "+F;x.textAlign="center";x.direction="rtl";x.fillText("الكمية: "+qm.get(l.d),W/2+60,cy)}});
-   x.fillStyle="#666";x.font="400 38px "+F;x.textAlign="left";x.direction="rtl";x.fillText((qm?"الإجمالي: ":"الكمية: ")+qty,M,y+30+lines.length*58+10)
+   x.fillStyle="#666";x.font="400 38px "+F;x.textAlign="left";x.direction="rtl";if(!unknownStock)x.fillText((qm?"الإجمالي: ":"الكمية: ")+qty,M,y+30+lines.length*58+10)
   }else{x.textBaseline="alphabetic";x.fillStyle="#666";x.font="600 44px "+F;x.textAlign="right";x.direction="rtl";x.fillText("السعر غير متوفر",W-M,y+70)}
  }
  return await new Promise(r=>cv.toBlob(b=>r(b||bl),"image/jpeg",0.93))
@@ -1057,9 +1062,9 @@ async function build(items,title,prog){
       const im=imgs[i];if(im){const s=Math.min(bw/im.width,ih/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,bx+(bw-dw)/2,by+(ih-dh)/2,dw,dh)}else{x.fillStyle="#888";x.font="22px sans-serif";x.textAlign="center";x.fillText(it.nop?"بدون صورة":"تعذر تحميل الصورة",bx+bw/2,by+ih/2)}
       let ty=by+ih+40;x.direction="ltr";x.textAlign="center";x.fillStyle="#0b4a8f";x.font="bold 34px sans-serif";x.fillText(dispL(it.label||""),cx+cw/2,ty);
       x.direction="rtl";x.textAlign="right";x.fillStyle="#222";x.font="21px sans-serif";
-      const rows=it.lines?[]:(typeof rowsFor==="function"&&rowsFor(it.name||it.label))||[];const lines=[];if(it.lines){it.lines.forEach(t=>wrap(x,t,cw-36).forEach((l,j)=>lines.push({t:l,b:j===0})))}
+      const rows=it.lines?[]:(typeof pricedRowsFor==="function"&&pricedRowsFor(it.name||it.label))||[];const lines=[];if(it.lines){it.lines.forEach(t=>wrap(x,t,cw-36).forEach((l,j)=>lines.push({t:l,b:j===0})))}
       
-      rows.filter(r=>r[3]>0).forEach(r=>{const d=String(r[1]||"").replace(/\s+/g," ").trim();wrap(x,d+" : "+fmt(r[3])+" ريال (المتاح: "+r[2]+")",cw-36).forEach((l,j)=>lines.push({t:l,b:j===0}))});
+      rows.filter(r=>r[3]>0).forEach(r=>{const d=String(r[1]||"").replace(/\s+/g," ").trim();wrap(x,d+" : "+fmt(r[3])+" ريال"+(r[2]==null?"":" (المتاح: "+r[2]+")"),cw-36).forEach((l,j)=>lines.push({t:l,b:j===0}))});
       if(!lines.length)lines.push({t:"السعر غير متوفر",b:false});
       const maxL=Math.floor((cy+ch-ty-22)/28);let shown=lines.slice(0,maxL);if(lines.length>maxL&&shown.length)shown[shown.length-1]={t:shown[shown.length-1].t+" …",b:false};
       ty+=36;shown.forEach(l=>{x.fillText(l.t,cx+cw-18,ty);ty+=28})}
@@ -1091,6 +1096,7 @@ pb.onclick=async()=>{const old=pb.textContent;pb.disabled=true;try{
 })();
 </script>
 <script src="quote.js?v=42"></script>
+<script>if(window.__catalog)window.__catalog.rowsFor=pricedRowsFor;</script>
 <script src="phase1.js?v=18"></script>
 <script src="phase2.js?v=7"></script>
 <script>
