@@ -318,7 +318,7 @@ function nextNo(iso){
   let tg=store.get("photos-quote-dev-v1");if(!tg){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";tg=A[Math.floor(Math.random()*A.length)]+A[Math.floor(Math.random()*A.length)];store.set("photos-quote-dev-v1",tg)}
   return key+"-"+String(n).padStart(3,"0")+"-"+tg;
 }
-const sample={no:"",date:"",valid:7,rep:"",client:{name:"",org:"",phone:"",city:"جدة",del:"pct"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
+const sample={no:"",date:"",valid:7,rep:"",client:{name:"",org:"",phone:"",city:"جدة",del:"pctIncl"},pDel:15,pVat:15,terms:DEFAULT_TERMS,area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",items:[{desc:"",model:"",size:"",color:"",unit:"قطعة",qty:1,price:0}]};
 let S=store.get(KEY)||structuredClone(sample);
 S={area:"",sqm:0,fixed:0,instLabel:"التوصيل والتركيب",...S};
 if(!S.terms)S.terms=DEFAULT_TERMS;
@@ -477,7 +477,7 @@ $("resetTerms").onclick=()=>{S.terms=DEFAULT_TERMS;$("terms").value=S.terms;upda
 $("bNew").onclick=()=>{
   const keep={rep:S.rep,pDel:S.pDel,pVat:S.pVat,terms:S.terms,valid:S.valid,sqm:S.sqm,instLabel:S.instLabel};
   const d=todayISO();
-  S={...keep,area:"",fixed:0,no:nextNo(d),date:d,client:{name:"",org:"",phone:"",city:"جدة",del:folded()?"none":S.client.del},items:[blank()]};
+  S={...keep,area:"",fixed:0,no:nextNo(d),date:d,client:{name:"",org:"",phone:"",city:"جدة",del:"pctIncl"},items:[blank()]};
   fillForm();update();toast("عرض جديد رقم "+S.no);
 };
 
