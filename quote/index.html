@@ -684,8 +684,38 @@ function pkRows(p){const B=$("pkB");B.innerHTML="";const rows=(CAT.rowsFor(p.nam
   B.appendChild(go)}
 function addItemObj(it){const last=S.items[S.items.length-1];if(S.items.length===1&&last&&!last.desc&&!+last.price&&!last.img)S.items.pop();S.items.push(it);renderItems();update()}
 $("addCat").onclick=()=>pkOpen();const qsGo=()=>{const v=$("qsQ").value.trim();$("qsQ").value="";pkOpen(v)};$("qsGo").onclick=qsGo;$("qsQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();qsGo()}});if(!CAT)$("qs").hidden=true;$("pkBack").onclick=pkClose;$("pkQ").addEventListener("input",pkList);
-try{const pend=window.parent.__qPending;if(pend&&pend.length){window.parent.__qPending=null;(async()=>{for(const p of pend){const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const img=await imgOf(p);(rows.length?rows:[[p.label,p.cat,null,0]]).forEach(r=>addItemObj(rowToItem(p,r,img)))}})()}}catch(e){}
-window.__qAddPending=async function(list){for(const p of list){const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);const img=await imgOf(p);(rows.length?rows:[[p.label,p.cat,null,0]]).forEach(r=>addItemObj(rowToItem(p,r,img)))}toast("تمت الإضافة")};
+// A gallery model can represent more than one priced size or colour.
+// Ask before adding one, so browsing doesn't add every variant to the quote.
+function pickGalleryVariant(p,rows){return new Promise(resolve=>{
+  const d=document.createElement("dialog");d.id="galleryVariantDialog";d.dir="rtl";d.setAttribute("aria-labelledby","galleryVariantTitle");
+  d.style.cssText="width:min(440px,calc(100% - 32px));max-height:calc(100% - 24px);box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);color:var(--navy);box-shadow:0 12px 64px #0006";
+  const title=document.createElement("h2");title.id="galleryVariantTitle";title.textContent="اختر المقاس أو اللون";title.style.margin="0 0 6px";
+  const info=document.createElement("p");const code=document.createElement("bdi");code.dir="ltr";code.textContent=String(p.label||"");info.append((p.cat||"")+" · ",code);info.style.margin="0 0 12px";
+  d.append(title,info);
+  let picked=null;
+  rows.forEach(r=>{
+    const button=document.createElement("button");button.type="button";button.className="pk-r gallery-variant-row";
+    button.style.cssText="width:100%;margin:0 0 7px;text-align:start;min-height:48px;color:var(--navy);font:inherit";
+    const label=document.createElement("span");label.textContent=String(r[1]);
+    const amount=document.createElement("span");amount.className="p";amount.textContent=money(r[3])+" ريال";
+    button.append(label,amount);button.onclick=()=>{if(!d.open)return;picked=r;d.close()};d.appendChild(button);
+  });
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="btn";cancel.textContent="إلغاء";cancel.onclick=()=>d.close();d.appendChild(cancel);
+  d.addEventListener("close",()=>{d.remove();resolve({row:picked,leave:d.dataset.leave==="1"})},{once:true});document.body.appendChild(d);d.showModal();
+})}
+window.__qAddPending=async function(list){
+  let count=0;
+  for(const p of list){
+    const rows=(CAT.rowsFor(p.name)||[]).filter(r=>r[3]>0);
+    const selection=rows.length>1?await pickGalleryVariant(p,rows):{row:rows[0]||[p.label,p.cat,null,0]};
+    if(selection.leave)break;
+    const r=selection.row;
+    if(!r)continue;
+    addItemObj(rowToItem(p,r,await imgOf(p)));count++;
+  }
+  if(count)toast(count===1?"تمت إضافة البند":"تمت إضافة "+count+" بند");
+};
+try{const pend=window.parent.__qPending;if(pend&&pend.length){window.parent.__qPending=null;window.__qAddPending(pend)}}catch(e){}
 /* استقبال بنود المساحة من صفحة الحاسبة */
 (function(){
   const REVK="photos-quote-rev-v1";
