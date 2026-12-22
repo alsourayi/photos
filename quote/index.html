@@ -236,20 +236,23 @@ input[type=number]{font-variant-numeric:tabular-nums}
     <section class="sec">
       <h2>التوصيل والتركيب</h2>
       <div class="grid2">
-        <label class="f">طريقة الحساب
+        <label class="f" style="grid-column:1/-1">طريقة الحساب
           <select id="cDel">
             <option value="sqm">بالمتر المربع (يدوي)</option>
             <option value="fixed">مبلغ ثابت (يدوي)</option>
-            <option value="pct">نسبة من المنتجات</option>
+            <option value="pctIncl">نسبة مدمجة في أسعار البنود</option>
+            <option value="pct">نسبة من المنتجات (مبلغ منفصل)</option>
             <option value="free">مجاني</option>
             <option value="none">غير مشمول</option>
           </select></label>
-        <label class="f">الاسم في العرض<input id="iLabel" placeholder="التوصيل والتركيب"></label>
+        <label class="f" id="iLabelField">الاسم في العرض<input id="iLabel" placeholder="التوصيل والتركيب"></label>
+        <label class="f" data-mode="pctIncl" style="grid-column:1/-1">النسبة المدمجة %<input id="pInc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="مثال: 15"></label>
         <label class="f" data-mode="pct">النسبة %<input id="pDel" type="number" min="0" step="0.5" inputmode="decimal"></label>
         <label class="f" data-mode="sqm">المساحة (م²)<input id="iArea" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label class="f" data-mode="sqm">سعر تركيب المتر المربع (ر.س)<input id="iSqm" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label class="f" data-mode="fixed">المبلغ (ر.س)<input id="iFixed" type="number" min="0" step="0.01" inputmode="decimal"></label>
       </div>
+      <p class="hint" data-mode="pctIncl">تُضاف النسبة إلى سعر الوحدة لكل بند. يرى العميل السعر النهائي فقط، بدون مبلغ منفصل.</p>
       <p class="hint" data-mode="sqm" id="areaHint" style="margin:0"></p>
     </section>
 
@@ -364,11 +367,20 @@ function tafqit(v){const cent=Math.round(v*100);if(!Number.isSafeInteger(cent))t
 
 
 /* ---------- totals ---------- */
+const folded=()=>S.client.del==="pctIncl";
+const roundQuoteMoney=x=>Math.round((x+Number.EPSILON*Math.max(1,Math.abs(x)))*100)/100;
+function unitPrice(it){
+  const base=+it.price||0,pct=+S.pInc||0;
+  return folded()&&Number.isFinite(pct)&&pct>0?roundQuoteMoney(base*(1+pct/100)):base;
+}
+function lineAmount(it){
+  const n=(+it.qty||0)*unitPrice(it)*(1-(+it.disc||0)/100);
+  return folded()?roundQuoteMoney(n):n;
+}
 function calc(){
   const r=x=>Math.round(x*100)/100;
-  const line=i=>(+i.qty||0)*(+i.price||0)*(1-(+i.disc||0)/100);
-  const prod=S.items.reduce((a,i)=>a+line(i),0);
-  const gross0=S.items.reduce((a,i)=>a+(+i.qty||0)*(+i.price||0),0);
+  const prod=S.items.reduce((a,i)=>a+lineAmount(i),0);
+  const gross0=S.items.reduce((a,i)=>a+(+i.qty||0)*unitPrice(i),0);
   const td=S.dType==="pct"?r(prod*(+S.dVal||0)/100):S.dType==="amt"?Math.min(r(+S.dVal||0),r(prod)):0;
   const autoArea=r(S.items.filter(i=>i.unit==="م²").reduce((a,i)=>a+(+i.qty||0),0));
   const area=S.area===""||S.area==null?autoArea:+S.area||0;
@@ -380,7 +392,7 @@ function calc(){
 }
 
 /* ---------- form ---------- */
-const bind=[["qNo","no"],["qDate","date"],["qValid","valid"],["qRep","rep"],["pDel","pDel"],["pVat","pVat"],["dType","dType"],["dVal","dVal"],["terms","terms"],
+const bind=[["qNo","no"],["qDate","date"],["qValid","valid"],["qRep","rep"],["pDel","pDel"],["pInc","pInc"],["pVat","pVat"],["dType","dType"],["dVal","dVal"],["terms","terms"],
   ["iArea","area"],["iSqm","sqm"],["iFixed","fixed"],["iLabel","instLabel"]];
 const cbind=[["cName","name"],["cOrg","org"],["cProject","project"],["cClientNo","clientNo"],["cPo","po"],["cPay","pay"],["cLead","lead"],["cPhone","phone"],["cCity","city"],["cDel","del"]];
 function fillForm(){
@@ -398,7 +410,7 @@ function renderItems(){
   const box=$("items");
   box.innerHTML=S.items.map((it,i)=>`
    <div class="item" data-i="${i}">
-     <div class="item-h"><span class="no">${ar(i+1)}</span><span>بند</span><span class="sum" data-sum>${money((+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100))} ر.س</span>
+     <div class="item-h"><span class="no">${ar(i+1)}</span><span>بند</span><span class="sum" data-sum>${money(lineAmount(it))} ر.س</span>
        <button class="icon-btn" type="button" data-act="dup" title="تكرار البند" aria-label="تكرار البند">${copySvg}</button>
        <button class="icon-btn" type="button" data-act="del" title="حذف البند" aria-label="حذف البند">${trashSvg}</button></div>
      <label class="f">الصنف<input id="it${i}desc" data-k="desc" value="${esc(it.desc)}" placeholder="مثال: مكتب مدير"></label>
@@ -416,15 +428,24 @@ function renderItems(){
      <div class="grid3">
        <label class="f">الوحدة<select id="it${i}unit" data-k="unit">${UNITS.map(u=>`<option${u===it.unit?" selected":""}>${u}</option>`).join("")}</select></label>
        <label class="f">الكمية<input id="it${i}qty" data-k="qty" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(it.qty)}"></label>
-       <label class="f">سعر الوحدة (ر.س)<input id="it${i}price" data-k="price" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(it.price)}"></label>
+       <label class="f"><span data-base-label>سعر الوحدة (ر.س)</span><input id="it${i}price" data-k="price" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(it.price)}"><small class="hint" data-folded-unit hidden></small></label>
         <label class="f">خصم البند %<input id="it${i}disc" data-k="disc" type="number" min="0" max="100" step="0.5" inputmode="decimal" value="${esc(it.disc??"")}"></label>
      </div>
    </div>`).join("");
+  syncLinePrices();
+}
+function syncLinePrices(){
+  $("items").querySelectorAll(".item").forEach(card=>{
+    const it=S.items[+card.dataset.i];if(!it)return;
+    card.querySelector("[data-sum]").textContent=money(lineAmount(it))+" ر.س";
+    card.querySelector("[data-base-label]").textContent=folded()?"سعر الوحدة الأساسي (ر.س)":"سعر الوحدة (ر.س)";
+    const hint=card.querySelector("[data-folded-unit]");hint.hidden=!folded();
+    hint.textContent=folded()?"سعر الوحدة في العرض: "+money(unitPrice(it))+" ريال":"";
+  });
 }
 $("items").addEventListener("input",e=>{
   const el=e.target,card=el.closest(".item");if(!card||!el.dataset.k)return;
   const it=S.items[+card.dataset.i];it[el.dataset.k]=el.type==="number"?(el.value===""?"":+el.value):el.value;
-  card.querySelector("[data-sum]").textContent=money((+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100))+" ر.س";
   update();
 });
 $("items").addEventListener("click",e=>{
@@ -456,7 +477,7 @@ $("resetTerms").onclick=()=>{S.terms=DEFAULT_TERMS;$("terms").value=S.terms;upda
 $("bNew").onclick=()=>{
   const keep={rep:S.rep,pDel:S.pDel,pVat:S.pVat,terms:S.terms,valid:S.valid,sqm:S.sqm,instLabel:S.instLabel};
   const d=todayISO();
-  S={...keep,area:"",fixed:0,no:nextNo(d),date:d,client:{name:"",org:"",phone:"",city:"جدة",del:S.client.del},items:[blank()]};
+  S={...keep,area:"",fixed:0,no:nextNo(d),date:d,client:{name:"",org:"",phone:"",city:"جدة",del:folded()?"none":S.client.del},items:[blank()]};
   fillForm();update();toast("عرض جديد رقم "+S.no);
 };
 
@@ -475,11 +496,11 @@ function renderSheet(){
   const items=S.items.filter(i=>i.desc||+i.price),rate=+S.pVat||0;
   const cols=[24,null,42,48,72,82,72,88];
   const rows=items.map((it,i)=>{
-    const val=(+it.qty||0)*(+it.price||0)*(1-(+it.disc||0)/100),vat=val*rate/100;
+    const val=lineAmount(it),vat=val*rate/100;
     const tech=[[it.model&&'الموديل: '+esc(it.model),it.size&&'المقاس: '+ar(it.size),it.color&&'اللون: '+ar(it.color)].filter(Boolean).join(' · '),it.spec&&ar(it.spec)].filter(Boolean).join('\n');
     const detail=`<b>${esc(it.desc)||'—'}</b>${tech?`<small>${esc(tech)}</small>`:''}`;
     const withPhoto=it.img?`<div class="ed-item-content"><div class="ed-item-detail">${detail}</div><span class="ed-item-photo"><img src="${esc(it.img)}" alt="صورة المنتج"></span></div>`:detail;
-    return `<tr><td class="ed-index">${i+1}</td><td class="ed-d">${withPhoto}</td><td><bdi>${esc(it.unit||'قطعة')}</bdi></td><td>${money(+it.qty||0)}</td><td>${money(+it.price||0)}${+it.disc>0?`<small class="ed-off">خصم ${ar(+it.disc)}%</small>`:''}</td><td>${money(val)}</td><td>${money(vat)}</td><td class="ed-value">${money(val+vat)}</td></tr>`;
+    return `<tr><td class="ed-index">${i+1}</td><td class="ed-d">${withPhoto}</td><td><bdi>${esc(it.unit||'قطعة')}</bdi></td><td>${money(+it.qty||0)}</td><td>${money(unitPrice(it))}${+it.disc>0?`<small class="ed-off">خصم ${ar(+it.disc)}%</small>`:''}</td><td>${money(val)}</td><td>${money(vat)}</td><td class="ed-value">${money(val+vat)}</td></tr>`;
   }).join('');
   const fmtD=x=>`${String(x.getDate()).padStart(2,'0')}/${String(x.getMonth()+1).padStart(2,'0')}/${x.getFullYear()}`;
   const ref=[['التاريخ',fmtD(d)],['رقم العرض',`<bdi>${esc(S.no)}</bdi>`],
@@ -521,11 +542,12 @@ function renderSheet(){
     </div></div>
     <footer class="ed-foot"><span>${CO.ar}&nbsp;&nbsp;|&nbsp;&nbsp;${COC.web}</span><bdi class="ed-page-no"></bdi></footer>`;
   // mini totals in form
-  $("miniTot").innerHTML=`${t.disc?`<span>الخصم على العرض</span><span>− ${money(t.disc)}</span>`:""}<span>إجمالي المنتجات</span><span>${money(t.prod)}</span><span>${instName}</span><span>${money(t.del)}</span>
+  $("miniTot").innerHTML=`${t.disc?`<span>الخصم على العرض</span><span>− ${money(t.disc)}</span>`:""}<span>إجمالي المنتجات</span><span>${money(t.prod)}</span>${folded()?"":`<span>${instName}</span><span>${money(t.del)}</span>`}
     <span>الضريبة</span><span>${money(t.vat)}</span><span class="big">الإجمالي شامل الضريبة</span><span class="big">${money(t.total)} ر.س</span>`;
   $("itemCount").textContent=ar(S.items.length)+" بند";
   // show only the installation fields for the chosen method
   document.querySelectorAll("[data-mode]").forEach(el=>el.hidden=el.dataset.mode!==c.del);
+  $("iLabelField").hidden=folded();
   $("iArea").placeholder=t.autoArea?`تلقائي: ${money(t.autoArea)}`:"اكتب المساحة";
   const vh=$("validHint");if(vh)vh.textContent="صالح حتى: "+gDate(addDays(parseISO(S.date),+S.valid||0));
   $("areaHint").textContent=t.autoArea
@@ -537,7 +559,7 @@ function renderSheet(){
   $("bWa").href=(intl?"https://wa.me/"+intl:"https://wa.me/")+"?text="+encodeURIComponent(msg);
   fit();
 }
-let saveT,fullWarned=false;function update(){renderSheet();clearTimeout(saveT);saveT=setTimeout(()=>{
+let saveT,fullWarned=false;function update(){syncLinePrices();renderSheet();clearTimeout(saveT);saveT=setTimeout(()=>{
   if(store.set(KEY,S))fullWarned=false;
   else if(!fullWarned){fullWarned=true;toast("ذاكرة المتصفح امتلأت بالصور — صدّر الـPDF الآن أو احذف بعض الصور")}},300)}
 
