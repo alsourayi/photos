@@ -367,7 +367,7 @@ function fillPanel(it){
   panel.appendChild(head);
   var sub=document.createElement("div");sub.className="p1c-sub";
   sub.textContent=(it.sec||"")+" / "+(it.cat||"");
-  var st=stockOf(name);
+  var st=it.monthHold?.length?null:stockOf(name);
   if(st!=null){var chip=document.createElement("i");chip.className="p1c-stock "+(st>0?"ok":"no");chip.textContent=st>0?("متوفر ("+st+")"):"غير متوفر";sub.appendChild(chip);
   var ql2=qtyLines(name);if(ql2&&ql2.order.length>1){var qd=document.createElement("div");qd.style.cssText="width:100%;font-size:12px;font-weight:700;color:#6b6657;margin-top:2px";qd.textContent="حسب المقاس: "+ql2.parts.join(" · ");sub.appendChild(qd)}}
   panel.appendChild(sub);
