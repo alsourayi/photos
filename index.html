@@ -519,7 +519,7 @@ function carpetBlob(o){const id=o.id||o.i,cat=o.cat||o.c,label=o.label||codeOf(o
 if(!carpetFrames.has(k)){const p=fetch(gUrl(id,"s0")).then(r=>{if(!r.ok)throw 1;return r.blob()}).then(b=>cropCarpet(b,{cat,label}));p.catch(()=>carpetFrames.delete(k));carpetFrames.set(k,p)}return carpetFrames.get(k)}
 function frameImage(im,o){const key=o.id||o.i;im.dataset.carpet=key;im.style.objectFit="contain";im.style.background="#fff";carpetBlob(o).then(b=>{if(im.dataset.carpet===key){const u=URL.createObjectURL(b);if(im.dataset.frameUrl)URL.revokeObjectURL(im.dataset.frameUrl);im.dataset.frameUrl=u;im.onerror=null;im.src=u}}).catch(()=>{});}
 
-let G=(function(){try{var c=JSON.parse(localStorage.getItem("galc")||"null");if(c&&c.items&&c.items.length)return c}catch(e){}return{endpoint:"",items:[]}})(),HID=new Set(),HIDL=[],OWNER=null,gCatS="",gCat="",gSec="",gQ="",T={},LIST=[],IDX=0;const APPV="v15.25 - 2026-12-07_1650";
+let G=(function(){try{var c=JSON.parse(localStorage.getItem("galc")||"null");if(c&&c.items&&c.items.length)return c}catch(e){}return{endpoint:"",items:[]}})(),HID=new Set(),HIDL=[],OWNER=null,gCatS="",gCat="",gSec="",gQ="",T={},LIST=[],IDX=0;const APPV="v15.26 - 2026-12-24_1816";
 window.KBK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';window.gUrl=function(id,sz){id=String(id||"");return id.indexOf("gh:")===0?"img/"+id.slice(3):"https://lh3.googleusercontent.com/d/"+id+"="+sz};const thumbUrl=(id,w)=>gUrl(id,"w"+w);
 window.uaeS=function(c){var S=window.__uaeSet||(window.__uaeSet=new Set(["ALFA","TETRIS","PRIME","NEW MEXICO","MIDLANDS","ROADWAY","PRIMO","MODERN","BETA","HARMONY","FAHRENHEIT","MOVE ON","CORAL ISLAND","TRANCE"]));return S.has(String(c||"").toUpperCase().trim())};
 function monthHoldText(h){return h.variant+": "+h.n+(h.n%100>=3&&h.n%100<=10?" قطع":" قطعة")+" غير صالحة للبيع حاليًا ("+h.reason+"). تحقّق من الكمية الصالحة قبل العرض."+(h.snapshot==null?"":" جرد "+h.date+": "+h.snapshot+"؛ مرجع القائمة: "+h.baseline+".")}
@@ -1071,16 +1071,18 @@ async function build(items,title,prog){
     x.fillStyle="#C7A64B";x.fillRect(M,M+62,W-2*M,4);
     for(let k=0;k<PER;k++){const i=p*PER+k;if(i>=items.length)break;const it=items[i];const cx=M+(k%COLS)*(cw+G),cy=M+HD+Math.floor(k/COLS)*(ch+G);
       x.strokeStyle="#d8d4c6";x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(cx,cy,cw,ch,16):x.rect(cx,cy,cw,ch);x.stroke();
-      const ih=ch*(it.lines?0.30:0.52),bx=cx+12,by=cy+12,bw=cw-24;x.fillStyle="#F3F2ED";x.fillRect(bx,by,bw,ih);
-      const im=imgs[i];if(im){const s=Math.min(bw/im.width,ih/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,bx+(bw-dw)/2,by+(ih-dh)/2,dw,dh)}else{x.fillStyle="#888";x.font="22px sans-serif";x.textAlign="center";x.fillText(it.nop?"بدون صورة":"تعذر تحميل الصورة",bx+bw/2,by+ih/2)}
-      let ty=by+ih+40;x.direction="ltr";x.textAlign="center";x.fillStyle="#0b4a8f";x.font="bold 34px sans-serif";x.fillText(dispL(it.label||""),cx+cw/2,ty);
-      x.direction="rtl";x.textAlign="right";x.fillStyle="#222";x.font="21px sans-serif";
-      const rows=it.lines?[]:(typeof pricedRowsFor==="function"&&pricedRowsFor(it.name||it.label))||[];const lines=[];if(it.lines){x.font="19px sans-serif";it.lines.forEach(t=>wrap(x,t,cw-36).forEach(l=>lines.push({t:l,hold:t.includes("غير صالحة للبيع")})))}
-      
-      rows.filter(r=>r[3]>0).forEach(r=>{const d=String(r[1]||"").replace(/\s+/g," ").trim();wrap(x,d+" : "+fmt(r[3])+" ريال"+(r[2]==null?"":" (المتاح: "+r[2]+")"),cw-36).forEach((l,j)=>lines.push({t:l,b:j===0}))});
-      if(!lines.length)lines.push({t:"السعر غير متوفر",b:false});
-      const step=it.lines?23:28;const maxL=Math.floor((cy+ch-ty-32)/step);let shown=lines.slice(0,maxL);if(lines.length>maxL&&shown.length)shown[shown.length-1]={t:shown[shown.length-1].t+" …",b:false};
-      ty+=32;shown.forEach(l=>{x.fillStyle=l.hold?"#9a2a1d":"#222";x.fillText(l.t,cx+cw-18,ty);ty+=step})}
+      const bx=cx+12,by=cy+12,bw=cw-24;let FS=it.lines?25:26,STEP,lines,shown,rows=it.lines?[]:(typeof pricedRowsFor==="function"&&pricedRowsFor(it.name||it.label))||[];
+      for(;;){STEP=Math.round(FS*1.33);x.direction="rtl";x.textAlign="right";x.font=FS+"px sans-serif";lines=[];
+        if(it.lines){it.lines.forEach(t=>wrap(x,t,cw-36).forEach(l=>lines.push({t:l,hold:t.includes("غير صالحة للبيع")})))}
+        rows.filter(r=>r[3]>0).forEach(r=>{const d=String(r[1]||"").replace(/\s+/g," ").trim();wrap(x,d+" : "+fmt(r[3])+" ريال"+(r[2]==null?"":" (المتاح: "+r[2]+")"),cw-36).forEach((l,j)=>lines.push({t:l,b:j===0}))});
+        if(!lines.length)lines.push({t:"السعر غير متوفر",b:false});
+        if(lines.length*STEP<=ch-24-62-26-ch*0.30||FS<=15)break;FS--}
+      shown=lines;
+      const ih=Math.min(ch*0.78,ch-24-62-shown.length*STEP-26);x.fillStyle="#F3F2ED";x.fillRect(bx,by,bw,ih);
+      const im=imgs[i];if(im){const s=Math.min(bw/im.width,ih/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,bx+(bw-dw)/2,by+(ih-dh)/2,dw,dh)}else{x.fillStyle="#888";x.font="26px sans-serif";x.textAlign="center";x.fillText(it.nop?"بدون صورة":"تعذر تحميل الصورة",bx+bw/2,by+ih/2)}
+      let ty=by+ih+44;x.direction="ltr";x.textAlign="center";x.fillStyle="#0b4a8f";x.font="bold 38px sans-serif";x.fillText(dispL(it.label||""),cx+cw/2,ty);
+      x.direction="rtl";x.textAlign="right";x.font=FS+"px sans-serif";
+      ty+=38;shown.forEach(l=>{x.fillStyle=l.hold?"#9a2a1d":"#222";x.fillText(l.t,cx+cw-18,ty);ty+=STEP})}
     x.direction="rtl";x.textAlign="center";x.fillStyle="#777";x.font="20px sans-serif";x.fillText("شركة السريع الدولية - صفحة "+(p+1)+" من "+np,W/2,H-M+6);
     const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.86));jpgs.push({buf:new Uint8Array(await bl.arrayBuffer()),w:W,h:H});window.__pdfPages.push(cv)}
   return pdfOf(jpgs)}
