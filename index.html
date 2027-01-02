@@ -164,7 +164,15 @@ header{padding:4px 8px 4px!important}
 .rk-t td{padding:9px 6px;border-bottom:1px solid #eef0f4;text-align:center;direction:ltr;unicode-bidi:isolate;color:#1a2a44}
 .rk-t td.nm{text-align:right;direction:rtl;font-weight:700}
 .rk-t tr.top td{background:#fff8e6}
-.rk-t tr.tot td{background:#dde7f6;font-weight:800;border-bottom:0}
+.rk-t tr.win td{background:linear-gradient(90deg,#fff4d2,#ffe4a3);border-top:2px solid #d4a72c;border-bottom:2px solid #d4a72c;font-weight:800;color:#6b4e0c}
+.rk-t tr.win td:first-child{border-right:2px solid #d4a72c;border-radius:0 10px 10px 0}
+.rk-t tr.win td:last-child{border-left:2px solid #d4a72c;border-radius:10px 0 0 10px}
+.rk-t tr.win .rk-no{box-shadow:0 0 0 2px #fff}
+.rk-champ{display:flex;align-items:center;gap:6px;margin:0 10px 10px;background:linear-gradient(90deg,#fff4d2,#ffe4a3);border:2px solid #d4a72c;border-radius:12px;padding:8px 10px;color:#6b4e0c;font-weight:800;font-size:13px;line-height:1.5}
+.rk-champ .ic{font-size:16px;line-height:1;flex:0 0 auto}
+.rk-champ .nm{flex:1 1 auto;min-width:0}
+.rk-champ .pc{flex:0 0 auto;color:#8a6a12;font-size:12px;direction:ltr}
+.rk-t tr.tot td{background:#dde7f6;font-weight:800;border-bottom:0;font-size:11px}
 .rk-no{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:#e8ecf3;font-weight:700;font-size:12px;color:#1a2a44}
 .rk-no.m1{background:#d4a72c;color:#fff}.rk-no.m2{background:#9aa3b2;color:#fff}.rk-no.m3{background:#b9703a;color:#fff}
 .rk-pc{font-weight:800}.rk-pc.ok{color:#1e8449}.rk-pc.lo{color:#d68910}
@@ -882,7 +890,7 @@ const h=document.createElement("div");h.id="ovHint";h.textContent="اضغط مر
 window.__ovZoom={get:()=>({sc,tx,ty}),reset};
 })();
 </script>
-<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.5.1</div><script>
+<div id="verTag" style="text-align:center;font-size:12px;color:#8a8a8a;padding:14px 0 90px">الإصدار v12.6.1</div><script>
 (function(){
 var RK={months:{}},RKM=null;
 var $=function(i){return document.getElementById(i)};
@@ -917,8 +925,9 @@ function render(){
   var mx=Math.max.apply(null,c.rows.map(function(r){return r.p}).concat([1]));
   var h='<div class="rk-card"><div class="rk-head"><h2>'+esc(m.title||"ترتيب المناديب")+'</h2><div class="rk-sub">'+sub.join(" &nbsp;|&nbsp; ")+'</div><div class="rk-line"></div></div>';
   h+='<div class="rk-stats"><div class="rk-st"><small>إجمالي الهدف</small><b>'+fmt(c.T)+'</b></div><div class="rk-st"><small>إجمالي المحقق</small><b>'+fmt(c.A,2)+'</b></div><div class="rk-st"><small>إجمالي الكمية</small><b>'+fmt(c.Q)+'</b></div><div class="rk-st pc"><small>نسبة الإنجاز</small><b>'+fmt(c.P,2)+'%</b></div></div>';
+  if(c.rows.length&&c.rows[0].p>0&&/نهائي/.test(m.title||""))h+='<div class="rk-champ"><span class="ic">🏆</span><span class="nm">الفائز: '+esc(c.rows[0].n)+'</span><span class="pc">'+fmt(c.rows[0].p,2)+'%</span></div>';
   h+='<div class="rk-tw"><table class="rk-t"><colgroup><col class="c0"><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup><thead><tr><th>م</th><th>اسم المندوب</th><th>الهدف</th><th>المحقق</th><th>صافي الكمية</th><th>نسبة الإنجاز</th></tr></thead><tbody>';
-  c.rows.forEach(function(r,i){var ok=r.p>=100;h+='<tr class="'+(i<3?"top":"")+'"><td><span class="rk-no'+(i<3?" m"+(i+1):"")+'">'+(i+1)+'</span></td><td class="nm">'+esc(r.n)+'</td><td>'+fmt(r.t)+'</td><td>'+fmt(r.a,2)+'</td><td>'+fmt(r.q)+'</td><td><div class="rk-pc '+(ok?"ok":"lo")+'">'+fmt(r.p,2)+'%</div><div class="rk-bar"><i class="'+(ok?"ok":"lo")+'" style="width:'+Math.max(0,Math.min(100,Math.round(r.p*10)/10))+'%"></i></div></td></tr>'});
+  c.rows.forEach(function(r,i){var ok=r.p>=100;h+='<tr class="'+(i===0?"win":(i<3?"top":""))+'"><td><span class="rk-no'+(i<3?" m"+(i+1):"")+'">'+(i+1)+'</span></td><td class="nm">'+esc(r.n)+'</td><td>'+fmt(r.t)+'</td><td>'+fmt(r.a,2)+'</td><td>'+fmt(r.q)+'</td><td><div class="rk-pc '+(ok?"ok":"lo")+'">'+fmt(r.p,2)+'%</div><div class="rk-bar"><i class="'+(ok?"ok":"lo")+'" style="width:'+Math.max(0,Math.min(100,Math.round(r.p*10)/10))+'%"></i></div></td></tr>'});
   h+='<tr class="tot"><td></td><td class="nm">الإجمالي</td><td>'+fmt(c.T)+'</td><td>'+fmt(c.A,2)+'</td><td>'+fmt(c.Q)+'</td><td>'+fmt(c.P,2)+'%</td></tr></tbody></table></div>';
   h+='<div class="rk-foot">'+esc(m.foot||"")+'</div></div>';
   h+='<div style="padding:4px 8px 16px"><button type="button" id="rkShare" style="width:100%;background:#25a244;color:#fff">'+''+ICO.share+' مشاركة التقرير على واتساب</button></div>';out.innerHTML=h;var sb=$("rkShare");if(sb)sb.onclick=share;
@@ -961,7 +970,7 @@ function drawRank(m,c,mm){
   var cw=(W-32-48-30)/4;
   st.forEach(function(s,i){var X=W-16-24-cw-i*(cw+10);rrect(x,"#fff",X,206,cw,92,14);x.strokeStyle="#dfe4ec";x.lineWidth=1.5;x.stroke();x.fillStyle=s[2];x.fillRect(X+14,206,cw-28,4);
     x.textAlign="right";x.fillStyle="#667";x.font="17px "+F;x.fillText(s[0],X+cw-14,242);x.fillStyle=s[2]==="#1e8449"?"#1e8449":"#0b2447";x.font="bold 27px "+F;x.fillText(s[1],X+cw-14,282)});
-  var ty=320,R=W-32,cols=[{w:56,k:"no"},{w:238,k:"n"},{w:112,k:"t"},{w:150,k:"a"},{w:100,k:"q"},{w:196,k:"p"}];
+  var ty=320,R=W-32,cols=[{w:56,k:"no"},{w:300,k:"n"},{w:104,k:"t"},{w:140,k:"a"},{w:92,k:"q"},{w:160,k:"p"}];
   var xs=[],cur=R;cols.forEach(function(k){xs.push([cur-k.w,k.w]);cur-=k.w});
   x.fillStyle="#0b2447";x.fillRect(32,ty,W-64,56);
   var hd=["م","اسم المندوب","الهدف","المحقق","صافي الكمية","نسبة الإنجاز"];
@@ -969,13 +978,15 @@ function drawRank(m,c,mm){
   var mx=Math.max.apply(null,c.rows.map(function(r){return r.p}).concat([1]));
   var cy=ty+56;
   c.rows.forEach(function(r,i){
-    x.fillStyle=i<3?"#fff8e6":(i%2?"#f6f8fc":"#fff");x.fillRect(32,cy,W-64,RH);
-    x.fillStyle="#eef0f4";x.fillRect(32,cy+RH-1,W-64,1);
+    if(i===0){var wg=x.createLinearGradient(32,0,W-32,0);wg.addColorStop(0,"#fff4d2");wg.addColorStop(1,"#ffe4a3");x.fillStyle=wg;x.fillRect(32,cy,W-64,RH);x.strokeStyle="#d4a72c";x.lineWidth=2;x.strokeRect(34,cy+1,W-68,RH-2)}
+    else{x.fillStyle=i<3?"#fff8e6":(i%2?"#f6f8fc":"#fff");x.fillRect(32,cy,W-64,RH);x.fillStyle="#eef0f4";x.fillRect(32,cy+RH-1,W-64,1)}
     var mc=i===0?"#d4a72c":i===1?"#9aa3b2":i===2?"#b9703a":"#e8ecf3";
     x.beginPath();x.arc(xs[0][0]+xs[0][1]/2,cy+RH/2,16,0,7);x.fillStyle=mc;x.fill();
     x.fillStyle=i<3?"#fff":"#1a2a44";x.font="bold 16px "+F;x.textAlign="center";x.fillText(String(i+1),xs[0][0]+xs[0][1]/2,cy+RH/2+6);
-    x.fillStyle="#1a2a44";x.font="bold 19px "+F;x.textAlign="right";
-    var nm=r.n;while(x.measureText(nm).width>xs[1][1]-14&&nm.length>3)nm=nm.slice(0,-1);x.fillText(nm,xs[1][0]+xs[1][1]-8,cy+RH/2+7);
+    x.fillStyle=i===0?"#6b4e0c":"#1a2a44";x.font="bold 19px "+F;x.textAlign="right";
+    var nm=r.n,lim=xs[1][1]-(i===0?66:14);while(x.measureText(nm).width>lim&&nm.length>3)nm=nm.slice(0,-1);
+    var nmx=xs[1][0]+xs[1][1]-8;x.fillText(nm,nmx,cy+RH/2+7);
+    if(i===0){var tw=x.measureText(nm).width,bw2=56,bh2=24,bx2=nmx-tw-10-bw2,by2=cy+RH/2-bh2/2;rrect(x,"#d4a72c",bx2,by2,bw2,bh2,10);x.fillStyle="#fff";x.font="bold 13px "+F;x.textAlign="center";x.fillText("الفائز",bx2+bw2/2,by2+bh2/2+5);x.fillStyle="#6b4e0c";x.font="bold 19px "+F;x.textAlign="right"}
     x.font="19px "+F;x.textAlign="center";x.direction="ltr";
     x.fillText(fmt(r.t),xs[2][0]+xs[2][1]/2,cy+RH/2+7);x.fillText(fmt(r.a,2),xs[3][0]+xs[3][1]/2,cy+RH/2+7);x.fillText(fmt(r.q),xs[4][0]+xs[4][1]/2,cy+RH/2+7);
     var ok=r.p>=100,col=ok?"#1e8449":"#d68910";x.fillStyle=col;x.font="bold 18px "+F;x.fillText(fmt(r.p,2)+"%",xs[5][0]+xs[5][1]/2,cy+RH/2-4);
